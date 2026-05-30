@@ -115,16 +115,31 @@ const login = async ({ userName, password }) => {
 
   // Respuesta
   return {
-  message: "Login exitoso",
-  token,
-  user: {
-    id: user.idUser,
-    userName: user.userName,
-    fullName: user.fullName,
-    email: user.email,
-    role: professional ? "professional" : "client"
-  }
-};
+    message: "Login exitoso",
+    token,
+    user: {
+      id: user.idUser,
+      userName: user.userName,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role || (professional ? "professional" : "client"),
+      phoneNumber: user.phoneNumber,
+      city: user.city,
+      address: user.address,
+      birthDate: user.birthDate,
+      occupation: user.occupation,
+      bio: user.bio,
+      profileImage: user.profileImage,
+      dataCompleted: !!user.phoneNumber,
+      ...(professional ? {
+        profession: professional.profession,
+        experience: professional.experience,
+        languages: typeof professional.languages === 'string' ? JSON.parse(professional.languages) : (professional.languages || []),
+        softSkills: typeof professional.softSkills === 'string' ? JSON.parse(professional.softSkills) : (professional.softSkills || []),
+        professionalLicense: professional.professionalLicense
+      } : {})
+    }
+  };
 };
 
 

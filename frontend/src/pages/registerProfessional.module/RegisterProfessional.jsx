@@ -205,31 +205,31 @@ export default function RegisterProfessional() {
   if (!user) return <div style={{ textAlign: "center", padding: "2rem" }}>Cargando...</div>;
 
   return (
-    <div className="page">
+    <div className={`page ${isEditMode ? "edit-mode-page" : ""}`}>
       <div className="container">
-        {/* SIDEBAR */}
-        <div className="sidebar">
-          <h2>💼 Datos Profesionales</h2>
-          <p>{user ? user.fullName || "Usuario" : "Usuario"}</p>
-          <p style={{ fontSize: "0.85rem", color: "#999" }}>{user ? user.email : ""}</p>
+        {/* SIDEBAR (Oculto en modo edición) */}
+        {!isEditMode && (
+          <div className="sidebar">
+            <h2>Datos Profesionales</h2>
+            <p>{user ? user.fullName || "Usuario" : "Usuario"}</p>
+            <p style={{ fontSize: "0.85rem", color: "#999" }}>{user ? user.email : ""}</p>
 
-          <div className="info-box">
-            <p>
-              {isEditMode 
-                ? "Actualiza tu información profesional en cualquier momento 📝"
-                : "Completa tu información profesional para ofrecer servicios en BOOST 🚀"}
-            </p>
-          </div>
+            <div className="info-box">
+              <p>
+                Completa tu información profesional para ofrecer servicios en BOOST
+              </p>
+            </div>
 
-          <div style={{ marginTop: "1.5rem", paddingTop: "1.5rem", borderTop: "1px solid #d0d0d0" }}>
-            <p style={{ fontSize: "0.85rem", color: "#999" }}>Tus servicios:</p>
-            <p style={{ fontSize: "0.95rem", marginTop: "0.5rem" }}>Psicología, Terapias, Asesoría Financiera, Tutoría Laboral, Tutoría Educativa</p>
+            <div style={{ marginTop: "1.5rem", paddingTop: "1.5rem", borderTop: "1px solid #d0d0d0" }}>
+              <p style={{ fontSize: "0.85rem", color: "#999" }}>Tus servicios:</p>
+              <p style={{ fontSize: "0.95rem", marginTop: "0.5rem" }}>Psicología, Terapias, Asesoría Financiera, Tutoría Laboral, Tutoría Educativa</p>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* FORMULARIO */}
         <div className="card">
-          <h2>Información Profesional</h2>
+          <h2>{isEditMode ? "Editar Perfil Profesional" : "Información Profesional"}</h2>
 
           <form onSubmit={handleSubmit}>
             {/* Imagen de Perfil */}

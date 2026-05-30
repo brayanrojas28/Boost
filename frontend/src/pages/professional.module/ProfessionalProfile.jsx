@@ -73,10 +73,7 @@ export default function ProfessionalProfile() {
   return (
     <div className="professional-profile">
       <div className="profile-header">
-        <button className="btn-back" onClick={() => navigate("/professional/dashboard")}>
-          ← Volver al Dashboard
-        </button>
-        <h1>👤 Mi Perfil Profesional</h1>
+        <h1>Mi Perfil Profesional</h1>
         <p className="profile-subtitle">Revisa y gestiona tu información profesional</p>
       </div>
 
@@ -103,31 +100,31 @@ export default function ProfessionalProfile() {
           </div>
 
           <div className="profile-section">
-            <h2>📋 Información Personal</h2>
+            <h2>Información Personal</h2>
             <div className="profile-grid">
               <div className="profile-item">
-                <span className="profile-label">👤 Nombre Completo:</span>
+                <span className="profile-label">Nombre Completo:</span>
                 <span className="profile-value">{user.fullName || "No especificado"}</span>
               </div>
               <div className="profile-item">
-                <span className="profile-label">📧 Correo Electrónico:</span>
+                <span className="profile-label">Correo Electrónico:</span>
                 <span className="profile-value">{user.email || "No especificado"}</span>
               </div>
               <div className="profile-item">
-                <span className="profile-label">📱 Teléfono:</span>
+                <span className="profile-label">Teléfono:</span>
                 <span className="profile-value">{user.phoneNumber || "No especificado"}</span>
               </div>
               <div className="profile-item">
-                <span className="profile-label">📍 Ciudad:</span>
+                <span className="profile-label">Ciudad:</span>
                 <span className="profile-value">{user.city || "No especificada"}</span>
               </div>
               <div className="profile-item">
-                <span className="profile-label">📅 Fecha de Nacimiento:</span>
+                <span className="profile-label">Fecha de Nacimiento:</span>
                 <span className="profile-value">{user.birthDate || "No especificada"}</span>
               </div>
               {user.address && (
                 <div className="profile-item full-width">
-                  <span className="profile-label">🏠 Dirección:</span>
+                  <span className="profile-label">Dirección:</span>
                   <span className="profile-value">{user.address}</span>
                 </div>
               )}
@@ -137,23 +134,23 @@ export default function ProfessionalProfile() {
           {user.dataCompleted && (
             <>
               <div className="profile-section">
-                <h2>💼 Información Profesional</h2>
+                <h2>Información Profesional</h2>
                 <div className="profile-grid">
                   <div className="profile-item">
-                    <span className="profile-label">💼 Profesión:</span>
+                    <span className="profile-label">Profesión:</span>
                     <span className="profile-value">{user.profession || "No especificada"}</span>
                   </div>
                   <div className="profile-item">
-                    <span className="profile-label">📊 Experiencia:</span>
+                    <span className="profile-label">Experiencia:</span>
                     <span className="profile-value">{user.experience ? `${user.experience} años` : "No especificada"}</span>
                   </div>
                   <div className="profile-item">
-                    <span className="profile-label">🪪 Licencia Profesional:</span>
+                    <span className="profile-label">Licencia Profesional:</span>
                     <span className="profile-value">{user.professionalLicense || "No especificada"}</span>
                   </div>
                   {user.bio && (
                     <div className="profile-item full-width">
-                      <span className="profile-label">📝 Biografía:</span>
+                      <span className="profile-label">Biografía:</span>
                       <span className="profile-value">{user.bio}</span>
                     </div>
                   )}
@@ -162,10 +159,10 @@ export default function ProfessionalProfile() {
 
               {(user.languages && user.languages.length > 0) || (user.softSkills && user.softSkills.length > 0) ? (
                 <div className="profile-section">
-                  <h2>🎯 Habilidades y Competencias</h2>
+                  <h2>Habilidades y Competencias</h2>
                   {user.languages && user.languages.length > 0 && (
                     <div className="skills-group">
-                      <h3>🌍 Idiomas</h3>
+                      <h3>Idiomas</h3>
                       <div className="skills-list">
                         {user.languages.map((language, index) => (
                           <span key={index} className="skill-tag">{language}</span>
@@ -175,7 +172,7 @@ export default function ProfessionalProfile() {
                   )}
                   {user.softSkills && user.softSkills.length > 0 && (
                     <div className="skills-group">
-                      <h3>🎯 Habilidades Blandas</h3>
+                      <h3>Habilidades Blandas</h3>
                       <div className="skills-list">
                         {user.softSkills.map((skill, index) => (
                           <span key={index} className="skill-tag">{skill}</span>
@@ -190,10 +187,7 @@ export default function ProfessionalProfile() {
 
           <div className="profile-actions">
             <button className="btn-edit" onClick={() => navigate("/register/professional?edit=true")}>
-              ✏️ Editar Perfil
-            </button>
-            <button className="btn-back" onClick={() => navigate("/professional/dashboard")}>
-              ← Volver al Dashboard
+              Editar Perfil
             </button>
           </div>
         </div>

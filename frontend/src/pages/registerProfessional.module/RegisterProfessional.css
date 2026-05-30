@@ -252,3 +252,22 @@ button[type="submit"]:active {
   }
 }
 
+.page.edit-mode-page {
+  min-height: calc(100vh - 60px);
+  background: #f8fafc;
+  padding: 2.5rem 1.5rem;
+}
+
+.page.edit-mode-page .container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.page.edit-mode-page .card {
+  width: 100%;
+  max-width: 650px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}

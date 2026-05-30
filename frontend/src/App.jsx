@@ -15,32 +15,22 @@ import ProfessionalProfile from "./pages/professional.module/ProfessionalProfile
 import ClientProfile from "./pages/client.module/ClientProfile";
 import ProfessionalsGallery from "./pages/professionals.module/ProfessionalsGallery";
 import PublicProfessionalProfile from "./pages/professionals.module/PublicProfessionalProfile";
+import DashboardLayout from "./components/layout/DashboardLayout";
 import "./index.css";
 
 // 👇 componente intermedio
 function Layout() {
   const location = useLocation();
 
-  const hideNavbarRoutes = [
-    "/login",
-    "/register",
-    "/register/client",
-    "/register/professional",
-    "/professional/dashboard",
-    "/client/dashboard",
-    "/professional/profile",
-    "/client/profile",
-    "/professionals",
-    "/professional/public/:id"
-  ];
-
-  const hideNavbar = hideNavbarRoutes.includes(location.pathname);
+  const showNavbarRoutes = ["/", "/servicios", "/especialidades", "/contacto", "/recover"];
+  const showNavbar = showNavbarRoutes.includes(location.pathname);
 
   return (
     <>
-      {!hideNavbar && <Navbar />}
+      {showNavbar && <Navbar />}
 
       <Routes>
+        {/* Rutas Públicas */}
         <Route path="/" element={<Home />} />
         <Route path="/servicios" element={<Servicios />} />
         <Route path="/especialidades" element={<Especialidades />} />
@@ -48,14 +38,18 @@ function Layout() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/recover" element={<Recover />} />
-        <Route path="/register/client" element={<RegisterClient />} />
-        <Route path="/register/professional" element={<RegisterProfessional />} />
-        <Route path="/professional/dashboard" element={<ProfessionalDashboard />} />
-        <Route path="/client/dashboard" element={<ClientDashboard />} />
-        <Route path="/professional/profile" element={<ProfessionalProfile />} />
-        <Route path="/client/profile" element={<ClientProfile />} />
-        <Route path="/professionals" element={<ProfessionalsGallery />} />
-        <Route path="/professional/public/:id" element={<PublicProfessionalProfile />} />
+
+        {/* Rutas Privadas / Dashboard (Bajo DashboardLayout) */}
+        <Route element={<DashboardLayout />}>
+          <Route path="/professional/dashboard" element={<ProfessionalDashboard />} />
+          <Route path="/client/dashboard" element={<ClientDashboard />} />
+          <Route path="/professional/profile" element={<ProfessionalProfile />} />
+          <Route path="/client/profile" element={<ClientProfile />} />
+          <Route path="/professionals" element={<ProfessionalsGallery />} />
+          <Route path="/professional/public/:id" element={<PublicProfessionalProfile />} />
+          <Route path="/register/client" element={<RegisterClient />} />
+          <Route path="/register/professional" element={<RegisterProfessional />} />
+        </Route>
       </Routes>
     </>
   );

@@ -64,6 +64,7 @@ export default function ProfessionalsGallery() {
 
   useEffect(() => {
     fetchProfessionals();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchProfessionals = async () => {
@@ -101,7 +102,7 @@ export default function ProfessionalsGallery() {
     return (
       <div className="professionals-gallery">
         <div className="gallery-header">
-          <h1>🔍 Profesionales BOOST</h1>
+          <h1>Profesionales BOOST</h1>
           <p>Descubre expertos en diversas áreas</p>
         </div>
         <div className="loading-container">
@@ -116,11 +117,11 @@ export default function ProfessionalsGallery() {
     return (
       <div className="professionals-gallery">
         <div className="gallery-header">
-          <h1>🔍 Profesionales BOOST</h1>
+          <h1>Profesionales BOOST</h1>
           <p>Descubre expertos en diversas áreas</p>
         </div>
         <div className="error-container">
-          <p>❌ {error}</p>
+          <p>{error}</p>
           <button onClick={fetchProfessionals} className="btn-retry">
             Reintentar
           </button>
@@ -131,13 +132,9 @@ export default function ProfessionalsGallery() {
 
   return (
     <div className="professionals-gallery">
-      <button className="btn-back-gallery" onClick={() => navigate(-1)}>
-        ← Volver
-      </button>
-
       <div className="gallery-header">
         <div className="header-content">
-          <h1>🔍 Profesionales BOOST</h1>
+          <h1>Profesionales BOOST</h1>
           <p>Descubre expertos en diversas áreas y encuentra el profesional perfecto para ti</p>
         </div>
         
@@ -163,6 +160,7 @@ export default function ProfessionalsGallery() {
       <div className="professionals-grid">
         {filteredProfessionals.map((professional) => (
           <div key={professional.id} className="professional-card">
+            <div className="card-banner-bg"></div>
             <div className="card-header">
               {professional.profileImage ? (
                 <img 
@@ -175,40 +173,33 @@ export default function ProfessionalsGallery() {
                   <span>👤</span>
                 </div>
               )}
-              <div className="professional-info">
+              <div className="professional-title-area">
                 <h3>{professional.fullName}</h3>
-                <p className="profession-badge">{professional.profession}</p>
+                <span className="profession-badge">{professional.profession}</span>
               </div>
             </div>
             
             <div className="card-body">
-              <div className="info-row">
-                <span className="info-label">📍 Ciudad:</span>
-                <span className="info-value">{professional.city}</span>
-              </div>
-              
-              <div className="info-row">
-                <span className="info-label">📊 Experiencia:</span>
-                <span className="info-value">{professional.experience} años</span>
+              <div className="card-meta-line">
+                <span>{professional.city}</span>
+                <span className="meta-separator">•</span>
+                <span>{professional.experience} años exp.</span>
               </div>
               
               {professional.bio && (
-                <div className="bio-section">
-                  <p>{professional.bio.substring(0, 150)}{professional.bio.length > 150 ? "..." : ""}</p>
-                </div>
+                <p className="card-bio-text">
+                  {professional.bio.substring(0, 90)}{professional.bio.length > 90 ? "..." : ""}
+                </p>
               )}
               
               {professional.languages && professional.languages.length > 0 && (
-                <div className="languages-section">
-                  <span className="info-label">🌍 Idiomas:</span>
-                  <div className="languages-list">
-                    {professional.languages.slice(0, 3).map((lang, index) => (
-                      <span key={index} className="language-tag">{lang}</span>
-                    ))}
-                    {professional.languages.length > 3 && (
-                      <span className="language-more">+{professional.languages.length - 3}</span>
-                    )}
-                  </div>
+                <div className="card-languages">
+                  {professional.languages.slice(0, 3).map((lang, index) => (
+                    <span key={index} className="lang-pill">{lang}</span>
+                  ))}
+                  {professional.languages.length > 3 && (
+                    <span className="lang-pill-more">+{professional.languages.length - 3}</span>
+                  )}
                 </div>
               )}
             </div>
@@ -219,7 +210,7 @@ export default function ProfessionalsGallery() {
                 className="btn-view-profile"
                 style={{ cursor: professional.isFictitious ? "not-allowed" : "pointer" }}
               >
-                Ver Perfil Completo
+                Ver Perfil
               </button>
             </div>
           </div>
@@ -228,7 +219,6 @@ export default function ProfessionalsGallery() {
 
       {filteredProfessionals.length === 0 && !loading && (
         <div className="no-results">
-          <span className="no-results-icon">🔍</span>
           <h3>No se encontraron profesionales</h3>
           <p>
             {filter === "all" 

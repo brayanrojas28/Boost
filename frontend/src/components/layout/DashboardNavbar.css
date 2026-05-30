@@ -1,0 +1,230 @@
+.dashboard-navbar-shared {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: #030347;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  height: 60px;
+  box-shadow: 0 4px 20px rgba(3, 3, 71, 0.15);
+  font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.db-nav-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 1.5rem;
+}
+
+/* Brand */
+.db-nav-brand {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.brand-text {
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #ffffff;
+  letter-spacing: 0.8px;
+}
+
+/* Nav Links */
+.db-nav-links {
+  display: flex;
+  gap: 0.5rem;
+  height: 100%;
+  align-items: center;
+  margin-right: auto;
+  margin-left: 2.5rem;
+}
+
+.db-nav-link {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.db-nav-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.db-nav-link.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* User Area with Dropdown Wrapper */
+.db-nav-user-wrapper {
+  position: relative;
+}
+
+.db-nav-user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
+  transition: background 0.2s ease;
+  user-select: none;
+}
+
+.db-nav-user:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.db-user-details {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.db-user-name {
+  font-weight: 600;
+  color: #ffffff;
+  font-size: 0.85rem;
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db-user-role {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.db-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.db-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.db-avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #030347;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.db-dropdown-arrow {
+  font-size: 0.55rem;
+  color: rgba(255, 255, 255, 0.7);
+  transition: transform 0.2s ease;
+}
+
+.db-dropdown-arrow.open {
+  transform: rotate(180deg);
+}
+
+/* Floating Dropdown Menu */
+.db-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  width: 180px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem;
+  animation: dropdownFadeIn 0.15s ease-out;
+  z-index: 2000;
+}
+
+@keyframes dropdownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.db-dropdown-item {
+  background: transparent;
+  border: none;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: #475569;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  width: 100%;
+}
+
+.db-dropdown-item:hover {
+  background: #f1f5f9;
+  color: #030347;
+}
+
+.db-dropdown-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 0.25rem 0.5rem;
+}
+
+.db-dropdown-logout {
+  color: #dc2626;
+}
+
+.db-dropdown-logout:hover {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .db-nav-container {
+    padding: 0 1rem;
+  }
+
+  .db-user-details {
+    display: none;
+  }
+
+  .db-nav-links {
+    margin-left: 1rem;
+  }
+}

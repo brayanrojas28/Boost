@@ -25,9 +25,8 @@ const findById = async (idUser) => {
 };
 
 const saveUser = async (data) => {
-  const query = `
+  let query = `
     UPDATE users SET phoneNumber = ?, city = ?, address = ?, birthDate = ?, occupation = ?, bio = ?
-    WHERE idUser = ?
   `;
   const values = [
     data.phoneNumber,
@@ -35,18 +34,25 @@ const saveUser = async (data) => {
     data.address,
     data.birthDate,
     data.occupation,
-    data.bio,
-    data.idUser
+    data.bio
   ];
+  
+  if (data.profileImage !== undefined) {
+    query += `, profileImage = ?`;
+    values.push(data.profileImage);
+  }
+  
+  query += ` WHERE idUser = ?`;
+  values.push(data.idUser);
+
   await db.execute(query, values); // Actualizamos el usuario
   return {...data}; // Devolvemos el usuario actualizado
 }
 
 const updateUser = async (idUser, data) => {
-  const query = `
+  let query = `
     UPDATE users
-    SET phoneNumber = ?, city = ?, address = ?, birthDate = ?, bio = ?, profileImage = ?
-    WHERE idUser = ?
+    SET phoneNumber = ?, city = ?, address = ?, birthDate = ?, bio = ?
   `;
 
   const values = [
@@ -54,10 +60,16 @@ const updateUser = async (idUser, data) => {
     data.city,
     data.address,
     data.birthDate,
-    data.bio,
-    data.profileImage || null,
-    idUser
+    data.bio
   ];
+
+  if (data.profileImage !== undefined) {
+    query += `, profileImage = ?`;
+    values.push(data.profileImage);
+  }
+
+  query += ` WHERE idUser = ?`;
+  values.push(idUser);
 
   await db.execute(query, values);
 };

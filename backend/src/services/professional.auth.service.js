@@ -30,7 +30,7 @@ exports.createOrUpdateProfessional = async (data) => {
     address: data.address,
     birthDate: data.birthDate,
     bio: data.bio,
-    profileImage: data.profileImage || null
+    profileImage: data.profileImage
   });
 
   if (existing) {

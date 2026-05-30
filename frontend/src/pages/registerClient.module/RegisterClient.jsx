@@ -116,34 +116,35 @@ export default function RegisterClient() {
   if (!user) return <p>Cargando...</p>;
 
   return (
-    <div className="page">
+    <div className={`page ${isEditMode ? "edit-mode-page" : ""}`}>
       <div className="container">
         
-        {/* PANEL IZQUIERDO */}
-        <div className="sidebar">
-          <h2>👤 Perfil</h2>
-          <p><strong>{user.fullName || "Usuario"}</strong></p>
-          <p>{user.email}</p>
-          <p style={{ opacity: 0.8 }}>ID: {user.userName}</p>
+        {/* PANEL IZQUIERDO (Oculto en modo edición) */}
+        {!isEditMode && (
+          <div className="sidebar">
+            <h2>Perfil</h2>
+            <p><strong>{user.fullName || "Usuario"}</strong></p>
+            <p>{user.email}</p>
+            <p style={{ opacity: 0.8 }}>ID: {user.userName}</p>
 
-          <div className="info-box">
-            <p>
-              {isEditMode 
-                ? "Actualiza tu información en cualquier momento 📝"
-                : "Completa tu información para continuar 🚀"}
-            </p>
+            <div className="info-box">
+              <p>
+                Completa tu información para continuar
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* FORMULARIO */}
         <div className="card">
-          <h2>Datos del cliente</h2>
+          <h2>{isEditMode ? "Editar Perfil de Cliente" : "Datos del cliente"}</h2>
 
           <form onSubmit={handleSubmit}>
             <input 
               name="phoneNumber" 
               placeholder="Teléfono *" 
               onChange={handleChange} 
+              value={form.phoneNumber}
               required 
             />
 
@@ -158,6 +159,7 @@ export default function RegisterClient() {
               type="date" 
               name="birthDate" 
               onChange={handleChange} 
+              value={form.birthDate}
               required 
             />
 
@@ -165,18 +167,21 @@ export default function RegisterClient() {
               name="address" 
               placeholder="Dirección (opcional)" 
               onChange={handleChange} 
+              value={form.address}
             />
 
             <input 
               name="occupation" 
               placeholder="Ocupación (opcional)" 
               onChange={handleChange} 
+              value={form.occupation}
             />
 
             <textarea 
               name="bio" 
               placeholder="Cuéntanos sobre ti (opcional)" 
               onChange={handleChange} 
+              value={form.bio}
             />
 
             <button type="submit">Guardar</button>

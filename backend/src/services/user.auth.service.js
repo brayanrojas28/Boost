@@ -17,3 +17,10 @@ exports.saveUserData = async (data) => {
   }
   return await userRepository.saveUser(data);
 };
+
+exports.getUserById = async (idUser) => {
+  if (!idUser) {
+    throw new Error('idUser es obligatorio');
+  }
+  return await userRepository.findById(idUser);
+};

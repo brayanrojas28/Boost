@@ -40,20 +40,24 @@ const saveProfessional = async (data) => {
 
 // Actualizar profesional existente
 const updateProfessional = async (data) => {
-  const query = `
+  let query = `
     UPDATE professional
-    SET profession = ?, experience = ?, languages = ?, softSkills = ?, professionalLicense = ?, profileImage = ?
-    WHERE idUser = ?
+    SET profession = ?, experience = ?, languages = ?, softSkills = ?, professionalLicense = ?
   `;
   const values = [
     data.profession,
     data.experience,
     JSON.stringify(data.languages),
     JSON.stringify(data.softSkills),
-    data.professionalLicense,
-    data.profileImage || null,
-    data.idUser
+    data.professionalLicense
   ];
+  if (data.profileImage !== undefined) {
+    query += `, profileImage = ?`;
+    values.push(data.profileImage);
+  }
+  query += ` WHERE idUser = ?`;
+  values.push(data.idUser);
+
   await db.execute(query, values);
   return { ...data };
 };
@@ -61,9 +65,9 @@ const updateProfessional = async (data) => {
 // Obtener todos los profesionales con información de usuario
 const getAllProfessionals = async () => {
   const [rows] = await db.query(`
-    SELECT p.*, u.fullName, u.email, u.phoneNumber, u.city, u.address, u.birthDate, u.bio
+    SELECT p.*, p.idUser AS id, u.fullName, u.email, u.phoneNumber, u.city, u.address, u.birthDate, u.bio
     FROM professional p
-    INNER JOIN users u ON p.idUser = u.id
+    INNER JOIN users u ON p.idUser = u.idUser
     ORDER BY u.fullName
   `);
   return rows;
@@ -72,10 +76,10 @@ const getAllProfessionals = async () => {
 // Obtener un profesional por ID con información de usuario
 const getProfessionalById = async (id) => {
   const [rows] = await db.query(`
-    SELECT p.*, u.fullName, u.email, u.phoneNumber, u.city, u.address, u.birthDate, u.bio
+    SELECT p.*, p.idUser AS id, u.fullName, u.email, u.phoneNumber, u.city, u.address, u.birthDate, u.bio
     FROM professional p
-    INNER JOIN users u ON p.idUser = u.id
-    WHERE p.id = ?
+    INNER JOIN users u ON p.idUser = u.idUser
+    WHERE p.idUser = ?
   `, [id]);
   
   if (rows.length === 0) {
@@ -88,9 +92,9 @@ const getProfessionalById = async (id) => {
 // Obtener un profesional por idUser con información de usuario
 const getProfessionalByUserId = async (idUser) => {
   const [rows] = await db.query(`
-    SELECT p.*, u.fullName, u.email, u.phoneNumber, u.city, u.address, u.birthDate, u.bio
+    SELECT p.*, p.idUser AS id, u.fullName, u.email, u.phoneNumber, u.city, u.address, u.birthDate, u.bio
     FROM professional p
-    INNER JOIN users u ON p.idUser = u.id
+    INNER JOIN users u ON p.idUser = u.idUser
     WHERE p.idUser = ?
   `, [idUser]);
   
