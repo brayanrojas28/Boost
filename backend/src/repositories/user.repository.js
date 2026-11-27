@@ -1,85 +1,64 @@
 const db = require("../config/db");
 
-//Crear un usuario
-const create = async ({ userName, fullName, email, password, role }) => {
-  const [result] = await db.query(
+// NOTE: these functions return full rows (including the password hash) for internal use.
+// Never send a row directly in a response: use utils/serializers.js.
+
+const create = async ({ userName, fullName, email, password, role }, conn = db) => {
+  const [result] = await conn.query(
     "INSERT INTO users (userName, fullName, email, password, role) VALUES (?, ?, ?, ?, ?)",
     [userName, fullName, email, password, role]
   );
-  return result;
+  return result.insertId;
 };
 
-// Buscar usuario por nombre de usuario
 const findByUserName = async (userName) => {
-  const [rows] = await db.query(
-    "SELECT * FROM users WHERE userName = ?",
-    [userName]
-  );
-  return rows[0];
+  const [rows] = await db.query("SELECT * FROM users WHERE userName = ?", [userName]);
+  return rows[0] || null;
 };
 
-// Buscar usuario por idUser
+const findByEmail = async (email) => {
+  const [rows] = await db.query("SELECT * FROM users WHERE email = ?", [email]);
+  return rows[0] || null;
+};
+
 const findById = async (idUser) => {
   const [rows] = await db.query("SELECT * FROM users WHERE idUser = ?", [idUser]);
-  return rows[0];
+  return rows[0] || null;
 };
 
-const saveUser = async (data) => {
-  let query = `
-    UPDATE users SET phoneNumber = ?, city = ?, address = ?, birthDate = ?, occupation = ?, bio = ?
-  `;
-  const values = [
-    data.phoneNumber,
-    data.city,
-    data.address,
-    data.birthDate,
-    data.occupation,
-    data.bio
-  ];
-  
-  if (data.profileImage !== undefined) {
-    query += `, profileImage = ?`;
-    values.push(data.profileImage);
-  }
-  
-  query += ` WHERE idUser = ?`;
-  values.push(data.idUser);
+const PROFILE_COLUMNS = ["phoneNumber", "city", "address", "birthDate", "occupation", "bio", "profileImage"];
 
-  await db.execute(query, values); // Actualizamos el usuario
-  return {...data}; // Devolvemos el usuario actualizado
-}
-
-const updateUser = async (idUser, data) => {
-  let query = `
-    UPDATE users
-    SET phoneNumber = ?, city = ?, address = ?, birthDate = ?, bio = ?
-  `;
-
-  const values = [
-    data.phoneNumber,
-    data.city,
-    data.address,
-    data.birthDate,
-    data.bio
-  ];
-
-  if (data.profileImage !== undefined) {
-    query += `, profileImage = ?`;
-    values.push(data.profileImage);
-  }
-
-  query += ` WHERE idUser = ?`;
-  values.push(idUser);
-
-  await db.execute(query, values);
+// Updates only the whitelisted profile columns present in `data`.
+const updateProfile = async (idUser, data, conn = db) => {
+  const columns = PROFILE_COLUMNS.filter((col) => data[col] !== undefined);
+  if (columns.length === 0) return;
+  const sets = columns.map((col) => `${col} = ?`).join(", ");
+  await conn.query(`UPDATE users SET ${sets} WHERE idUser = ?`, [...columns.map((col) => data[col]), idUser]);
 };
 
-module.exports = { 
-    create,
-    findByUserName,
-    saveUser,
-    findById,
-    updateUser
+const setResetToken = async (idUser, tokenHash, expiresAt) => {
+  await db.query("UPDATE users SET resetToken = ?, resetTokenExp = ? WHERE idUser = ?", [tokenHash, expiresAt, idUser]);
 };
 
+const findByValidResetToken = async (tokenHash) => {
+  const [rows] = await db.query("SELECT * FROM users WHERE resetToken = ? AND resetTokenExp > NOW()", [tokenHash]);
+  return rows[0] || null;
+};
 
+const updatePassword = async (idUser, passwordHash) => {
+  await db.query("UPDATE users SET password = ?, resetToken = NULL, resetTokenExp = NULL WHERE idUser = ?", [
+    passwordHash,
+    idUser,
+  ]);
+};
+
+module.exports = {
+  create,
+  findByUserName,
+  findByEmail,
+  findById,
+  updateProfile,
+  setResetToken,
+  findByValidResetToken,
+  updatePassword,
+};

@@ -1,149 +1,50 @@
-const bcrypt = require("bcrypt"); // Comparar y generar hash de contraseñas
-const jwt = require("jsonwebtoken"); // Generar token JWT
-
+const bcrypt = require("bcrypt");
 const userRepo = require("../repositories/user.repository");
 const professionalRepo = require("../repositories/professional.repository");
+const { signToken } = require("../middlewares/auth");
+const { withTransaction } = require("../utils/transaction");
+const { toSelfProfile } = require("../utils/serializers");
+const { conflict, unauthorized } = require("../utils/AppError");
 
+const BCRYPT_ROUNDS = 10;
+// Used to keep login timing similar when the user does not exist.
+const DUMMY_HASH = "$2b$10$KMrMpYa/mHxlp1G8hrhNWuTpc8YiKsABjNtxqHVCOiTtAmBv1nKP6";
 
-// =====================
-// REGISTER
-// =====================
-const register = async ({ userName, fullName, email, password, role}) => {
+const buildSession = async (user) => {
+  const professional = user.role === "professional" ? await professionalRepo.findByUserId(user.idUser) : null;
+  return {
+    token: signToken(user),
+    user: toSelfProfile(user, professional),
+  };
+};
 
-  // Validación básica
-  if (!userName || !fullName || !email || !password || !role) {
-    throw new Error("Faltan datos");
+// Step 1 of registration: account (document, name, e-mail, password, role).
+const register = async ({ userName, fullName, email, password, role }) => {
+  if (await userRepo.findByUserName(userName)) {
+    throw conflict("Ya existe una cuenta con ese número de documento.");
+  }
+  if (await userRepo.findByEmail(email)) {
+    throw conflict("Ya existe una cuenta con ese correo electrónico.");
   }
 
-  // Verificar si el usuario ya existe
-  const existingUser = await userRepo.findByUserName(userName);
-
-  if (existingUser) {
-    throw new Error("El usuario ya existe");
-  }
-
-  // Encriptar contraseña
-  const hashedPassword = await bcrypt.hash(password, 10);
-
-  // Crear usuario en BD
-  const resultUser = await userRepo.create({
-    userName,
-    fullName,
-    email,
-    password: hashedPassword,
-    role
+  const hashed = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const idUser = await withTransaction(async (conn) => {
+    const id = await userRepo.create({ userName, fullName, email, password: hashed, role }, conn);
+    if (role === "professional") await professionalRepo.create(id, conn);
+    return id;
   });
 
-  const idUser = resultUser.insertId;
-
-  // Si es profesional → crear registro en tabla professional
-  let professional = null;
-
-  if (role === "professional") {
-    const resultProf = await professionalRepo.create({
-      idUser
-    });
-
-    professional = {
-      idProfessional: resultProf.insertId,
-      idUser
-    };
-  }
-
-  // Crear token JWT para mantener la sesión activa después del registro
-  const token = jwt.sign(
-    {
-      idUser,
-      role: role === "professional" ? "professional" : "client"
-    },
-    "secreto_super_seguro",
-    { expiresIn: "2h" }
-  );
-
-  // Respuesta
-  return {
-    message: "Usuario registrado",
-    userId: idUser,
-    token,
-    user: {
-      id: idUser,
-      userName,
-      fullName,
-      email,
-      role: role === "professional" ? "professional" : "client"
-    },
-    professional
-  };
+  const user = await userRepo.findById(idUser);
+  return { message: "Cuenta creada correctamente.", ...(await buildSession(user)) };
 };
 
-// =====================
-// LOGIN
-// =====================
 const login = async ({ userName, password }) => {
-
-  // Validación básica
-  if (!userName || !password) {
-    throw new Error("Faltan datos");
-  }
-
-  // Buscar usuario por nombre de usuario
   const user = await userRepo.findByUserName(userName);
-
-  if (!user) {
-    throw new Error("Usuario no existe");
+  const valid = await bcrypt.compare(password, user ? user.password : DUMMY_HASH);
+  if (!user || !valid) {
+    throw unauthorized("Número de documento o contraseña incorrectos.");
   }
-
-  // Comparar contraseña ingresada con la almacenada (hash)
-  const isMatch = await bcrypt.compare(password, user.password);
-
-  if (!isMatch) {
-    throw new Error("Contraseña incorrecta");
-  }
-
-  // Verificar si el usuario tiene perfil profesional
-  const professional = await professionalRepo.findByUserId(user.idUser);
-
-  // Crear token JWT
-  const token = jwt.sign(
-    {
-      idUser: user.idUser,
-      role: professional ? "professional" : "client"
-    },
-    "secreto_super_seguro",
-    { expiresIn: "2h" }
-  );
-
-  // Respuesta
-  return {
-    message: "Login exitoso",
-    token,
-    user: {
-      id: user.idUser,
-      userName: user.userName,
-      fullName: user.fullName,
-      email: user.email,
-      role: user.role || (professional ? "professional" : "client"),
-      phoneNumber: user.phoneNumber,
-      city: user.city,
-      address: user.address,
-      birthDate: user.birthDate,
-      occupation: user.occupation,
-      bio: user.bio,
-      profileImage: user.profileImage,
-      dataCompleted: !!user.phoneNumber,
-      ...(professional ? {
-        profession: professional.profession,
-        experience: professional.experience,
-        languages: typeof professional.languages === 'string' ? JSON.parse(professional.languages) : (professional.languages || []),
-        softSkills: typeof professional.softSkills === 'string' ? JSON.parse(professional.softSkills) : (professional.softSkills || []),
-        professionalLicense: professional.professionalLicense
-      } : {})
-    }
-  };
+  return { message: "Inicio de sesión exitoso.", ...(await buildSession(user)) };
 };
 
-
-// Exportar método
-module.exports = {
-    login, 
-    register};
+module.exports = { register, login, BCRYPT_ROUNDS };

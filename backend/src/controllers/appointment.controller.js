@@ -4,7 +4,7 @@ const appointmentService = require("../services/appointment.service");
 exports.bookAppointment = async (req, res) => {
   try {
     const { idProfessional, date, time } = req.body;
-    const idClient = req.users.idUser; // ID del cliente logueado
+    const idClient = req.user.idUser; // ID del cliente logueado
 
     if (idClient === parseInt(idProfessional)) {
       return res.status(400).json({ error: "No puedes agendar una cita contigo mismo." });
@@ -46,7 +46,7 @@ exports.getAppointmentsByProfessionalAndDate = async (req, res) => {
 exports.cancelAppointment = async (req, res) => {
   try {
     const { idAppointment } = req.params;
-    const idUser = req.users.idUser; // ID del usuario logueado
+    const idUser = req.user.idUser; // ID del usuario logueado
 
     const result = await appointmentService.cancelAppointment(parseInt(idAppointment), idUser);
     res.status(200).json(result);
@@ -58,8 +58,8 @@ exports.cancelAppointment = async (req, res) => {
 // Obtener mis citas (para el cliente o el profesional)
 exports.getMyAppointments = async (req, res) => {
   try {
-    const idUser = req.users.idUser;
-    const role = req.users.role; // 'client' o 'professional'
+    const idUser = req.user.idUser;
+    const role = req.user.role; // 'client' o 'professional'
 
     let appointments = [];
     if (role === "professional") {
