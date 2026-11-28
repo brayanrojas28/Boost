@@ -1,112 +1,114 @@
 const db = require("../config/db");
 
-//Insertar un profesional
-const create = async ({ idUser }) => {
-  const [result] = await db.query(
-    "INSERT INTO professional (idUser) VALUES (?)",
-    [idUser]
-  );
-  return result;
+// Explicit column list: never select users.password / resetToken for public views.
+const PUBLIC_SELECT = `
+  SELECT p.idProfessional, p.idUser, p.profession, p.experience, p.languages, p.softSkills,
+         p.professionalLicense, p.profileImage, p.verificationStatus, p.verifiedAt, p.rejectionReason,
+         u.fullName, u.city, u.bio, u.phoneNumber, u.profileImage AS userProfileImage
+  FROM professional p
+  INNER JOIN users u ON u.idUser = p.idUser
+`;
+
+const create = async (idUser, conn = db) => {
+  const [result] = await conn.query("INSERT INTO professional (idUser) VALUES (?)", [idUser]);
+  return result.insertId;
 };
 
-// Buscar profesional por id de usuario
-const findByUserId = async (idUser) => {
+const findByUserId = async (idUser, conn = db) => {
+  const [rows] = await conn.query("SELECT * FROM professional WHERE idUser = ?", [idUser]);
+  return rows[0] || null;
+};
+
+const findById = async (idProfessional, conn = db) => {
+  const [rows] = await conn.query("SELECT * FROM professional WHERE idProfessional = ?", [idProfessional]);
+  return rows[0] || null;
+};
+
+// Inserts or updates the professional data of a user.
+const upsertProfile = async (idUser, data, conn = db) => {
+  await conn.query(
+    `INSERT INTO professional (idUser, profession, experience, languages, softSkills, professionalLicense)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE profession = VALUES(profession), experience = VALUES(experience),
+       languages = VALUES(languages), softSkills = VALUES(softSkills), professionalLicense = VALUES(professionalLicense)`,
+    [
+      idUser,
+      data.profession,
+      data.experience ?? null,
+      JSON.stringify(data.languages || []),
+      JSON.stringify(data.softSkills || []),
+      data.professionalLicense,
+    ]
+  );
+};
+
+const setVerification = async (idProfessional, { status, verifiedBy = null, reason = null }, conn = db) => {
+  await conn.query(
+    `UPDATE professional
+     SET verificationStatus = ?, verifiedAt = IF(? = 'verified', NOW(), NULL), verifiedBy = ?, rejectionReason = ?
+     WHERE idProfessional = ?`,
+    [status, status, verifiedBy, reason, idProfessional]
+  );
+};
+
+/**
+ * Lists professionals with a completed profile.
+ * filters.statuses: array of verification statuses to include
+ * filters.profession, filters.q (name search)
+ */
+const list = async ({ statuses = ["verified", "pending"], profession, q } = {}) => {
+  const where = ["p.profession IS NOT NULL", "p.verificationStatus IN (?)"];
+  const params = [statuses];
+  if (profession) {
+    where.push("p.profession = ?");
+    params.push(profession);
+  }
+  if (q) {
+    where.push("u.fullName LIKE ?");
+    params.push(`%${q}%`);
+  }
   const [rows] = await db.query(
-    "SELECT * FROM professional WHERE idUser = ?",
-    [idUser]
+    `${PUBLIC_SELECT} WHERE ${where.join(" AND ")}
+     ORDER BY (p.verificationStatus = 'verified') DESC, u.fullName`,
+    params
   );
-
-  return rows[0];
-};
-
-const saveProfessional = async (data) => {
-  const query = `
-    INSERT INTO professional (idUser, profession, experience, languages, softSkills, professionalLicense, profileImage)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `;
-  const values = [
-    data.idUser,
-    data.profession,
-    data.experience,
-    JSON.stringify(data.languages), // Guardamos arrays como JSON
-    JSON.stringify(data.softSkills),
-    data.professionalLicense,
-    data.profileImage || null
-  ];
-
-  const [result] = await db.execute(query, values); // Ejecutamos el query
-  return { idProfessional: result.insertId, ...data }; // Devolvemos el nuevo registro
-};
-
-// Actualizar profesional existente
-const updateProfessional = async (data) => {
-  const query = `
-    UPDATE professional
-    SET profession = ?, experience = ?, languages = ?, softSkills = ?, professionalLicense = ?, profileImage = ?
-    WHERE idUser = ?
-  `;
-  const values = [
-    data.profession,
-    data.experience,
-    JSON.stringify(data.languages),
-    JSON.stringify(data.softSkills),
-    data.professionalLicense,
-    data.profileImage || null,
-    data.idUser
-  ];
-  await db.execute(query, values);
-  return { ...data };
-};
-
-// Obtener todos los profesionales con información de usuario
-const getAllProfessionals = async () => {
-  const [rows] = await db.query(`
-    SELECT p.*, u.fullName, u.email, u.phoneNumber, u.city, u.address, u.birthDate, u.bio
-    FROM professional p
-    INNER JOIN users u ON p.idUser = u.id
-    ORDER BY u.fullName
-  `);
   return rows;
 };
 
-// Obtener un profesional por ID con información de usuario
-const getProfessionalById = async (id) => {
-  const [rows] = await db.query(`
-    SELECT p.*, u.fullName, u.email, u.phoneNumber, u.city, u.address, u.birthDate, u.bio
-    FROM professional p
-    INNER JOIN users u ON p.idUser = u.id
-    WHERE p.id = ?
-  `, [id]);
-  
-  if (rows.length === 0) {
-    return null;
-  }
-  
-  return rows[0];
+const findPublicByUserId = async (idUser) => {
+  const [rows] = await db.query(`${PUBLIC_SELECT} WHERE p.idUser = ?`, [idUser]);
+  return rows[0] || null;
 };
 
-// Obtener un profesional por idUser con información de usuario
-const getProfessionalByUserId = async (idUser) => {
-  const [rows] = await db.query(`
-    SELECT p.*, u.fullName, u.email, u.phoneNumber, u.city, u.address, u.birthDate, u.bio
-    FROM professional p
-    INNER JOIN users u ON p.idUser = u.id
-    WHERE p.idUser = ?
-  `, [idUser]);
-  
-  if (rows.length === 0) {
-    return null;
+// For the admin panel (includes e-mail and verification data, never password).
+const listForAdmin = async ({ status } = {}) => {
+  const params = [];
+  let where = "WHERE p.profession IS NOT NULL";
+  if (status) {
+    where += " AND p.verificationStatus = ?";
+    params.push(status);
   }
-  
-  return rows[0];
+  const [rows] = await db.query(
+    `SELECT p.idProfessional, p.idUser, p.profession, p.experience, p.professionalLicense,
+            p.verificationStatus, p.verifiedAt, p.rejectionReason,
+            u.fullName, u.email, u.city, u.userName, u.createdAt, v.fullName AS verifiedByName
+     FROM professional p
+     INNER JOIN users u ON u.idUser = p.idUser
+     LEFT JOIN users v ON v.idUser = p.verifiedBy
+     ${where}
+     ORDER BY (p.verificationStatus = 'pending') DESC, u.createdAt DESC`,
+    params
+  );
+  return rows;
 };
 
-module.exports = { 
+module.exports = {
   create,
   findByUserId,
-  saveProfessional,
-  updateProfessional,
-  getAllProfessionals,
-  getProfessionalById,
-  getProfessionalByUserId
+  findById,
+  upsertProfile,
+  setVerification,
+  list,
+  findPublicByUserId,
+  listForAdmin,
 };

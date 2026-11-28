@@ -1,221 +1,112 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "./ClientDashboard.css";
+import { Link } from "react-router-dom";
+import useAuth from "../../hooks/useAuth";
+import useApi from "../../hooks/useApi";
+import { listMySessions } from "../../services/scheduling.service";
+import { listMyActivities } from "../../services/activities.service";
+import { LoadingState, ErrorState, EmptyState } from "../../components/ui/States";
+import { SessionStatusBadge } from "../../components/ui/Badge";
+import { formatDate, formatShortDate, formatTime } from "../../utils/format";
 
 export default function ClientDashboard() {
-  const [user, setUser] = useState(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [professionals, setProfessionals] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const sessions = useApi(() => listMySessions("booked"), [], { initialData: [] });
+  const activities = useApi(() => listMyActivities("pending"), [], { initialData: [] });
 
-  useEffect(() => {
-    const rawUser = localStorage.getItem("user");
-    let storedUser = null;
-
-    try {
-      const validRawUser = rawUser && rawUser !== "undefined" ? rawUser : null;
-      if (!validRawUser && rawUser) {
-        localStorage.removeItem("user");
-      }
-      storedUser = validRawUser ? JSON.parse(validRawUser) : null;
-    } catch (parseError) {
-      console.error("Invalid user in localStorage:", rawUser, parseError);
-      localStorage.removeItem("user");
-    }
-
-    if (storedUser) {
-      setUser(storedUser);
-    } else {
-      navigate("/login");
-    }
-
-    fetchProfessionals();
-  }, [navigate]);
-
-  const fictitiousProfessionals = [
-    {
-      id: 101,
-      fullName: "Dr. Carlos Mendoza",
-      profession: "psicología",
-      city: "Medellín",
-      experience: 12,
-      profileImage: null,
-      bio: "Especialista en psicología clínica y terapia conductual",
-      isFictitious: true
-    },
-    {
-      id: 102,
-      fullName: "Laura Gómez",
-      profession: "finanzas",
-      city: "Bogotá",
-      experience: 8,
-      profileImage: null,
-      bio: "Asesora financiera con experiencia en inversiones",
-      isFictitious: true
-    },
-    {
-      id: 103,
-      fullName: "Juan Pérez",
-      profession: "educativo",
-      city: "Cali",
-      experience: 10,
-      profileImage: null,
-      bio: "Tutor especializado en matemáticas e inglés",
-      isFictitious: true
-    },
-    {
-      id: 104,
-      fullName: "María Rodríguez",
-      profession: "coach",
-      city: "Medellín",
-      experience: 6,
-      profileImage: null,
-      bio: "Coach de vida enfocada en desarrollo personal",
-      isFictitious: true
-    },
-    {
-      id: 105,
-      fullName: "Roberto Silva",
-      profession: "laboral",
-      city: "Bogotá",
-      experience: 9,
-      profileImage: null,
-      bio: "Asesor laboral especializado en recursos humanos",
-      isFictitious: true
-    }
-  ];
-
-  const fetchProfessionals = async () => {
-    try {
-      const res = await fetch("http://localhost:8080/api/professionals");
-      if (res.ok) {
-        const data = await res.json();
-        setProfessionals(data && data.length > 0 ? data : fictitiousProfessionals);
-      } else {
-        setProfessionals(fictitiousProfessionals);
-      }
-    } catch (error) {
-      console.error("Error al cargar profesionales:", error);
-      setProfessionals(fictitiousProfessionals);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLogout = () => {
-    if (window.confirm("¿Estás seguro de que quieres cerrar sesión?")) {
-      localStorage.removeItem("user");
-      navigate("/login");
-    }
-  };
-
-  const toggleMenu = () => {
-    setMenuOpen(!menuOpen);
-  };
-
-  if (!user) {
-    return <div className="client-dashboard loading">Cargando tu espacio...</div>;
-  }
+  const upcoming = [...(sessions.data || [])].sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`));
+  const pending = activities.data || [];
 
   return (
-    <div className="client-dashboard">
-      {/* Botón hamburguesa para móvil */}
-      <button className="menu-toggle" onClick={toggleMenu}>
-        {menuOpen ? "✕" : "☰"}
-      </button>
-
-      {/* Menú Lateral */}
-      <aside className={`sidebar-menu ${menuOpen ? "open" : ""}`}>
-        <div className="menu-user-info">
-          <div className="menu-avatar">
-            {user.profileImage ? (
-              <img src={`http://localhost:8080/uploads/${user.profileImage}`} alt="Perfil" />
-            ) : (
-              <span>👤</span>
-            )}
-          </div>
-          <h3>{user.fullName}</h3>
-          <p>{user.email}</p>
+    <div className="ui-page">
+      <div className="ui-page-header">
+        <div>
+          <h1>Hola, {user.fullName}</h1>
+          <p>Este es el resumen de tu actividad en BOOST.</p>
         </div>
+        <Link to="/professionals" className="ui-btn ui-btn-primary">
+          Buscar profesionales
+        </Link>
+      </div>
 
-        <nav className="menu-nav">
-          <button className="menu-item" onClick={() => { navigate("/client/profile"); setMenuOpen(false); }}>
-            <span>👤</span> Mi Perfil
-          </button>
-          <button className="menu-item" onClick={() => { navigate("/professionals"); setMenuOpen(false); }}>
-            <span>🔍</span> Buscar Profesionales
-          </button>
-          <button className="menu-item" onClick={() => { navigate("/client/dashboard"); setMenuOpen(false); }}>
-            <span>🏠</span> Inicio
-          </button>
-        </nav>
-
-        <div className="menu-footer">
-          <button className="btn-logout" onClick={handleLogout}>
-            🚪 Cerrar Sesión
-          </button>
+      {!user.dataCompleted && (
+        <div className="ui-alert ui-alert-warning" role="status">
+          Tu perfil está incompleto. <Link to="/register/client?edit=true">Complétalo</Link> para poder agendar citas con comodidad.
         </div>
-      </aside>
+      )}
 
-      {/* Overlay para cerrar menú al hacer clic fuera */}
-      {menuOpen && <div className="menu-overlay" onClick={() => setMenuOpen(false)}></div>}
-
-      {/* Contenido Principal */}
-      <main className="main-content">
-        <div className="dashboard-header">
-          <h1>¡Bienvenido, {user.fullName}! 🎉</h1>
-          <p className="dashboard-subtitle">
-            Encuentra los mejores profesionales para ti en BOOST
-          </p>
+      <div className="stat-grid">
+        <div className="stat">
+          <strong>{sessions.loading ? "–" : upcoming.length}</strong>
+          <span>Citas próximas</span>
         </div>
+        <div className="stat">
+          <strong>{activities.loading ? "–" : pending.length}</strong>
+          <span>Actividades pendientes</span>
+        </div>
+      </div>
 
-        {/* Sección de profesionales */}
-        <div className="professionals-section">
-          <h2>🔍 Profesionales Disponibles</h2>
-          
-          {loading ? (
-            <div className="loading-professionals">Cargando profesionales...</div>
+      <div className="profile-columns">
+        <section className="ui-card" aria-labelledby="prox-citas">
+          <h2 id="prox-citas">Próximas citas</h2>
+          {sessions.loading ? (
+            <LoadingState />
+          ) : sessions.error ? (
+            <ErrorState message={sessions.error} onRetry={sessions.reload} />
+          ) : upcoming.length === 0 ? (
+            <EmptyState title="Aún no tienes citas" action={<Link to="/professionals" className="ui-btn ui-btn-secondary">Ver profesionales</Link>}>
+              Elige un profesional y reserva tu primera sesión.
+            </EmptyState>
           ) : (
-            <div className="professionals-grid">
-              {professionals.map((prof) => (
-                <div 
-                  key={prof.id} 
-                  className="professional-card" 
-                  onClick={() => {
-                    if (prof.isFictitious) {
-                      alert("Este es un profesional de ejemplo. Cuando se registren profesionales reales, los verás aquí.");
-                    } else {
-                      navigate(`/professional/public/${prof.id}`);
-                    }
-                  }}
-                  style={{ cursor: prof.isFictitious ? "not-allowed" : "pointer" }}
-                >
-                  <div className="professional-card-header">
-                    {prof.profileImage ? (
-                      <img src={`http://localhost:8080/uploads/${prof.profileImage}`} alt={prof.fullName} />
-                    ) : (
-                      <div className="professional-placeholder">👤</div>
-                    )}
+            <ul className="ui-list">
+              {upcoming.slice(0, 4).map((s) => (
+                <li key={s.id} className="ui-list-item">
+                  <div>
+                    <h3>{s.professional.fullName}</h3>
+                    <p className="meta-line">
+                      {formatDate(s.date)} · {formatTime(s.startTime)}
+                    </p>
                   </div>
-                  <div className="professional-card-body">
-                    <h3>{prof.fullName}</h3>
-                    <span className="profession-badge">{prof.profession}</span>
-                    <p className="profession-city">📍 {prof.city}</p>
-                    <p className="profession-experience">📊 {prof.experience} años de experiencia</p>
-                  </div>
-                </div>
+                  <SessionStatusBadge status={s.status} />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
+          {upcoming.length > 0 && (
+            <p style={{ marginBottom: 0 }}>
+              <Link to="/citas">Ver todas mis citas</Link>
+            </p>
+          )}
+        </section>
 
-          {!loading && professionals.length === 0 && (
-            <div className="no-professionals">
-              <p>No hay profesionales registrados aún.</p>
-            </div>
+        <section className="ui-card" aria-labelledby="prox-act">
+          <h2 id="prox-act">Actividades pendientes</h2>
+          {activities.loading ? (
+            <LoadingState />
+          ) : activities.error ? (
+            <ErrorState message={activities.error} onRetry={activities.reload} />
+          ) : pending.length === 0 ? (
+            <EmptyState title="Sin actividades pendientes">Tu profesional puede asignarte actividades de seguimiento.</EmptyState>
+          ) : (
+            <ul className="ui-list">
+              {pending.slice(0, 4).map((a) => (
+                <li key={a.id} className="ui-list-item">
+                  <div>
+                    <h3>{a.title}</h3>
+                    <p className="meta-line">
+                      {a.professional?.fullName}
+                      {a.dueDate ? ` · para el ${formatShortDate(a.dueDate)}` : ""}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
-      </main>
+          {pending.length > 0 && (
+            <p style={{ marginBottom: 0 }}>
+              <Link to="/actividades">Ver todas mis actividades</Link>
+            </p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

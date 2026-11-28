@@ -1,26 +1,56 @@
-import { Link, useLocation } from "react-router-dom";
-import infinityDark from "../../assets/images/logoBoost.png";
+import { Link, NavLink } from "react-router-dom";
+import logo from "../../assets/images/logoBoost.png";
+import useAuth from "../../hooks/useAuth";
+import { homeForRole } from "../../context/AuthContext";
 import "./Navbar.css";
 
+export const PUBLIC_LINKS = [
+  { to: "/", label: "Inicio", end: true },
+  { to: "/servicios", label: "Servicios" },
+  { to: "/especialidades", label: "Especialidades" },
+  { to: "/professionals", label: "Profesionales" },
+  { to: "/recursos", label: "Recursos" },
+  { to: "/contacto", label: "Contacto" },
+];
+
+// Navigation bar of the public pages.
 export default function Navbar() {
-  const location = useLocation();
-  const isActive = (path) => location.pathname === path;
+  const { user } = useAuth();
 
   return (
-    <nav className="navbar">
-      <img src={infinityDark} alt="Logo BOOST" className="logo-img" />
+    <header className="navbar">
+      <Link to="/" aria-label="BOOST, ir al inicio">
+        <img src={logo} alt="BOOST" className="logo-img" />
+      </Link>
 
-      <ul className="nav-links">
-        <Link to="/" className={isActive("/") ? "active" : ""}>Home</Link>
-        <Link to="/servicios" className={isActive("/servicios") ? "active" : ""}>Servicios</Link>
-        <Link to="/especialidades" className={isActive("/especialidades") ? "active" : ""}>Especialidades</Link>
-        <Link to="/contacto" className={isActive("/contacto") ? "active" : ""}>Contacto</Link>
-      </ul>
+      <nav aria-label="Navegación principal">
+        <ul className="nav-links">
+          {PUBLIC_LINKS.map((link) => (
+            <li key={link.to}>
+              <NavLink to={link.to} end={link.end} className={({ isActive }) => (isActive ? "active" : "")}>
+                {link.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <div className="navbar-buttons">
-        <Link to="/login" className="btn btn-outline">Iniciar Sesión</Link>
-        <Link to="/register" className="btn btn-outline">Crear Cuenta</Link>
+        {user ? (
+          <Link to={homeForRole(user.role)} className="nav-btn">
+            Ir a mi panel
+          </Link>
+        ) : (
+          <>
+            <Link to="/login" className="nav-btn">
+              Iniciar sesión
+            </Link>
+            <Link to="/register" className="nav-btn">
+              Crear cuenta
+            </Link>
+          </>
+        )}
       </div>
-    </nav>
+    </header>
   );
 }

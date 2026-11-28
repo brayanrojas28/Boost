@@ -1,189 +1,153 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import "./RegisterClient.css"; // estilos opcionales
+import useAuth from "../../hooks/useAuth";
+import { useToast } from "../../components/feedback/FeedbackProvider";
+import ImagePicker from "../../components/forms/ImagePicker";
+import { saveClientProfile } from "../../services/auth.service";
+import { CITIES, isAdult, localDateString } from "../../utils/format";
+import "../../components/forms/ProfileForm.css";
 
+const PHONE_RE = /^[0-9+()\s-]{7,20}$/;
+
+// Registration step 2 for clients, and edition of the client profile (?edit=true).
 export default function RegisterClient() {
+  const { user, setUser } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isEditMode = searchParams.get("edit") === "true";
-  
+
   const [form, setForm] = useState({
-    phoneNumber: "",
-    city: "",
-    address: "",
-    birthDate: "",
-    occupation: "",
-    bio: ""
+    phoneNumber: user.phoneNumber || "",
+    city: user.city || "",
+    address: user.address || "",
+    birthDate: user.birthDate || "",
+    occupation: user.occupation || "",
+    bio: user.bio || "",
   });
+  const [image, setImage] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const [user, setUser] = useState(null);
-  const [message, setMessage] = useState("");
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  // cargar usuario desde localStorage
-  useEffect(() => {
-    const rawUser = localStorage.getItem("user");
-    let storedUser = null;
-    try {
-      const validRawUser = rawUser && rawUser !== "undefined" ? rawUser : null;
-      if (!validRawUser && rawUser) {
-        localStorage.removeItem("user");
-      }
-      storedUser = validRawUser ? JSON.parse(validRawUser) : null;
-    } catch (parseError) {
-      console.error("Invalid user in localStorage:", rawUser, parseError);
-      localStorage.removeItem("user");
-    }
-
-    setUser(storedUser);
-    // Si hay datos en el usuario, prellenar el formulario
-    if (storedUser) {
-      setForm(prev => ({
-        ...prev,
-        phoneNumber: storedUser.phoneNumber || "",
-        city: storedUser.city || "",
-        address: storedUser.address || "",
-        birthDate: storedUser.birthDate || "",
-        occupation: storedUser.occupation || "",
-        bio: storedUser.bio || ""
-      }));
-    }
-  }, []);
-
-  const validateBirthYear = (birthDate) => {
-    const birth = new Date(birthDate);
-    const birthYear = birth.getFullYear();
-    return birthYear <= 2008;
-  };
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const validate = () => {
+    if (!PHONE_RE.test(form.phoneNumber.trim())) return "El teléfono debe tener entre 7 y 20 dígitos.";
+    if (!form.city) return "Selecciona tu ciudad.";
+    if (!form.birthDate) return "La fecha de nacimiento es obligatoria.";
+    if (!isAdult(form.birthDate)) return "Debes ser mayor de edad (18 años o más) para registrarte.";
+    return "";
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!form.phoneNumber || !form.city || !form.birthDate) {
-      setMessage("Faltan campos obligatorios");
+    const validationError = validate();
+    if (validationError) {
+      setError(validationError);
       return;
     }
-
-    if (!validateBirthYear(form.birthDate)) {
-      setMessage("❌ Debes ser mayor de edad (18 años o más) para registrarte y contratar un servicio.");
-      return;
-    }
-
+    setError("");
+    setLoading(true);
     try {
-      const res = await fetch("http://localhost:8080/api/register/client", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          // opcional (cuando uses JWT en backend)
-          // Authorization: `Bearer ${localStorage.getItem("token")}`
-        },
-        body: JSON.stringify({
-          idUser: user.id, // enviamos el id del usuario registrado
-          ...form
-        })
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) throw new Error(data.error);
-
-      // Actualizar usuario en localStorage con datos completos y dataCompleted: true
-      const updatedUser = { 
-        ...user, 
-        phoneNumber: form.phoneNumber,
-        city: form.city,
-        address: form.address,
-        birthDate: form.birthDate,
-        occupation: form.occupation,
-        bio: form.bio,
-        dataCompleted: true 
-      };
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-
-      setMessage("✅ Registro completado correctamente");
-      setTimeout(() => {
-        navigate("/client/dashboard");
-      }, 1500);
-
+      const data = new FormData();
+      Object.entries(form).forEach(([key, value]) => data.append(key, value.trim()));
+      if (image) data.append("profileImage", image);
+      const result = await saveClientProfile(data);
+      setUser(result.user);
+      toast.success(result.message);
+      navigate(isEditMode ? "/client/profile" : "/client/dashboard");
     } catch (err) {
-      setMessage("❌ Error: " + err.message);
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
   };
 
-  if (!user) return <p>Cargando...</p>;
-
   return (
-    <div className="page">
-      <div className="container">
-        
-        {/* PANEL IZQUIERDO */}
-        <div className="sidebar">
-          <h2>👤 Perfil</h2>
-          <p><strong>{user.fullName || "Usuario"}</strong></p>
-          <p>{user.email}</p>
-          <p style={{ opacity: 0.8 }}>ID: {user.userName}</p>
-
-          <div className="info-box">
+    <div className="profile-form-page">
+      <div className={`profile-form-layout ${isEditMode ? "is-edit" : ""}`}>
+        {!isEditMode && (
+          <aside className="profile-form-aside">
+            <h2>Tu perfil</h2>
             <p>
-              {isEditMode 
-                ? "Actualiza tu información en cualquier momento 📝"
-                : "Completa tu información para continuar 🚀"}
+              <strong>{user.fullName}</strong>
             </p>
-          </div>
-        </div>
+            <p>{user.email}</p>
+            <p>Documento: {user.userName}</p>
+            <span className="profile-form-step">Paso 2 de 2 · Completa tus datos para empezar a agendar citas</span>
+          </aside>
+        )}
 
-        {/* FORMULARIO */}
-        <div className="card">
-          <h2>Datos del cliente</h2>
+        <section className="ui-card profile-form-card">
+          <h1>{isEditMode ? "Editar perfil de cliente" : "Datos del cliente"}</h1>
 
-          <form onSubmit={handleSubmit}>
-            <input 
-              name="phoneNumber" 
-              placeholder="Teléfono *" 
-              onChange={handleChange} 
-              required 
-            />
+          {error && (
+            <div className="ui-alert ui-alert-error" role="alert">
+              {error}
+            </div>
+          )}
 
-            <select name="city" onChange={handleChange} required value={form.city}>
-              <option value="">Ciudad *</option>
-              <option value="Medellín">Medellín</option>
-              <option value="Bogotá">Bogotá</option>
-              <option value="Cali">Cali</option>
-            </select>
+          <form onSubmit={handleSubmit} className="ui-form" noValidate>
+            <fieldset>
+              <legend>Foto de perfil (opcional)</legend>
+              <ImagePicker currentImage={user.profileImage} file={image} onChange={setImage} onError={setError} disabled={loading} />
+            </fieldset>
 
-            <input 
-              type="date" 
-              name="birthDate" 
-              onChange={handleChange} 
-              required 
-            />
+            <fieldset>
+              <legend>Datos de contacto</legend>
+              <div className="ui-form-row">
+                <div className="ui-field">
+                  <label htmlFor="phoneNumber">Teléfono *</label>
+                  <input id="phoneNumber" name="phoneNumber" type="tel" autoComplete="tel" className="ui-input" value={form.phoneNumber} onChange={handleChange} required disabled={loading} />
+                </div>
+                <div className="ui-field">
+                  <label htmlFor="city">Ciudad *</label>
+                  <select id="city" name="city" className="ui-input" value={form.city} onChange={handleChange} required disabled={loading}>
+                    <option value="">Selecciona tu ciudad</option>
+                    {CITIES.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="ui-form-row">
+                <div className="ui-field">
+                  <label htmlFor="birthDate">Fecha de nacimiento *</label>
+                  <input id="birthDate" name="birthDate" type="date" className="ui-input" max={localDateString(-18 * 365)} value={form.birthDate} onChange={handleChange} required disabled={loading} />
+                </div>
+                <div className="ui-field">
+                  <label htmlFor="address">Dirección (opcional)</label>
+                  <input id="address" name="address" autoComplete="street-address" className="ui-input" value={form.address} onChange={handleChange} disabled={loading} />
+                </div>
+              </div>
+            </fieldset>
 
-            <input 
-              name="address" 
-              placeholder="Dirección (opcional)" 
-              onChange={handleChange} 
-            />
+            <fieldset>
+              <legend>Sobre ti (opcional)</legend>
+              <div className="ui-field">
+                <label htmlFor="occupation">Ocupación</label>
+                <input id="occupation" name="occupation" className="ui-input" value={form.occupation} onChange={handleChange} disabled={loading} maxLength={120} />
+              </div>
+              <div className="ui-field">
+                <label htmlFor="bio">Cuéntanos sobre ti</label>
+                <textarea id="bio" name="bio" className="ui-input" value={form.bio} onChange={handleChange} disabled={loading} maxLength={1000} />
+              </div>
+            </fieldset>
 
-            <input 
-              name="occupation" 
-              placeholder="Ocupación (opcional)" 
-              onChange={handleChange} 
-            />
-
-            <textarea 
-              name="bio" 
-              placeholder="Cuéntanos sobre ti (opcional)" 
-              onChange={handleChange} 
-            />
-
-            <button type="submit">Guardar</button>
+            <div className="ui-actions">
+              <button type="submit" className="ui-btn ui-btn-primary" disabled={loading}>
+                {loading ? "Guardando..." : isEditMode ? "Guardar cambios" : "Completar registro"}
+              </button>
+              {isEditMode && (
+                <button type="button" className="ui-btn ui-btn-ghost" onClick={() => navigate("/client/profile")} disabled={loading}>
+                  Cancelar
+                </button>
+              )}
+            </div>
           </form>
-
-          {message && <p className="message">{message}</p>}
-        </div>
+        </section>
       </div>
     </div>
   );

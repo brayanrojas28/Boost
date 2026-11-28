@@ -1,0 +1,85 @@
+.fb-toasts {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(420px, calc(100vw - 2rem));
+}
+
+.fb-toast {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 0.95rem;
+  box-shadow: 0 8px 24px rgba(3, 3, 71, 0.25);
+  animation: fb-in 0.2s ease-out;
+}
+
+.fb-toast-success { background: #166534; }
+.fb-toast-error { background: #b91c1c; }
+.fb-toast-info { background: #030347; }
+
+.fb-toast-close {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.25rem;
+}
+
+.fb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  background: rgba(3, 3, 71, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.fb-dialog {
+  background: #fff;
+  border-radius: 14px;
+  padding: 1.5rem;
+  width: min(460px, 100%);
+  box-shadow: 0 20px 50px rgba(3, 3, 71, 0.3);
+  animation: fb-in 0.15s ease-out;
+}
+
+.fb-dialog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+  color: #030347;
+}
+
+.fb-dialog p {
+  margin: 0 0 1.25rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.fb-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+@keyframes fb-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-toast, .fb-dialog { animation: none; }
+}

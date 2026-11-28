@@ -1,12 +1,31 @@
-# dependencias
+# Dependencies
 node_modules/
 
-# variables de entorno
+# Environment variables (never commit secrets)
 .env
+.env.*
+!.env.example
 
-# builds
+# Builds
 dist/
 build/
 
-# logs
-npm-debug.log
+# Uploaded files (user content)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Test coverage
+coverage/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

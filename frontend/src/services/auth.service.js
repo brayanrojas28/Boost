@@ -1,33 +1,17 @@
-// src/services/authService.js
-// Este archivo centraliza las llamadas al backend relacionadas con autenticación
+import { api } from "./api";
 
-// Usamos fetch para llamar al backend
-const API_URL = "http://localhost:8080/api/auth";
+// Authentication and profile endpoints.
 
-//REGISTER
-export const register = async (data) => {
-  // data = { userName, fullName, email, password, role }
-  const res = await fetch(`${API_URL}/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
+export const registerAccount = (data) => api.post("/auth/register", data, { auth: false });
 
-  const result = await res.json();
-  if (!res.ok) throw new Error(result.message || "Error en registro");
-  return result; // devolvemos la respuesta del backend
-};
+export const login = (data) => api.post("/auth/login", data, { auth: false });
 
+export const getMe = () => api.get("/users/me");
 
-//LOGIN
-export const login = async (data) => {
-  const res = await fetch(`${API_URL}/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
+export const saveClientProfile = (formData) => api.upload("/register/client", formData);
 
-  const result = await res.json();
-  if (!res.ok) throw new Error(result.message || "Credenciales inválidas");
-  return result; // aquí token y role
-};
+export const saveProfessionalProfile = (formData) => api.upload("/register/professional", formData);
+
+export const forgotPassword = (email) => api.post("/auth/forgot-password", { email }, { auth: false });
+
+export const resetPassword = (token, password) => api.post("/auth/reset-password", { token, password }, { auth: false });

@@ -5,7 +5,7 @@ export default function Servicios() {
     {
       icon: "🧠",
       title: "Psicología",
-      description: "Sesiones terapéuticas individuales y grupales con psicólogos clínicos certificados.",
+      description: "Sesiones terapéuticas individuales y grupales con psicólogos.",
       items: ["Terapia cognitivo-conductual", "Terapia humanista", "Psicoterapia psicodinámica"]
     },
     {
@@ -17,7 +17,7 @@ export default function Servicios() {
     {
       icon: "💰",
       title: "Asesoría Financiera",
-      description: "Planificación financiera personal y empresarial con asesores certificados.",
+      description: "Planificación financiera personal y empresarial con asesores financieros.",
       items: ["Gestión de presupuesto", "Inversión y ahorro", "Gestión de deuda"]
     },
     {
@@ -35,10 +35,10 @@ export default function Servicios() {
   ];
 
   const benefits = [
-    { icon: "🎯", title: "Profesionales Certificados", text: "Todos nuestros expertos están verificados y con experiencia comprobada." },
+    { icon: "🎯", title: "Credenciales verificadas", text: "El equipo de BOOST revisa la credencial de cada profesional antes de habilitarlo para recibir citas." },
     { icon: "⏰", title: "Flexibilidad Total", text: "Agenda tus sesiones en los horarios que mejor se adapten a tu rutina." },
-    { icon: "🔒", title: "Confidencialidad Garantizada", text: "Tu información y sesiones están protegidas con los más altos estándares." },
-    { icon: "💎", title: "Resultados Comprobados", text: "Miles de clientes han transformado sus vidas con la ayuda de BOOST." }
+    { icon: "🔒", title: "Información protegida", text: "Tus datos personales no se muestran públicamente y las contraseñas se guardan cifradas." },
+    { icon: "📋", title: "Seguimiento", text: "Tu profesional puede asignarte actividades y ver el historial de tus citas." }
   ];
 
   return (
@@ -50,15 +50,15 @@ export default function Servicios() {
         <p className="hero-subtitle">Plataforma Integral de Bienestar y Desarrollo</p>
         <p className="hero-description">
           BOOST es tu aliado para el crecimiento personal y profesional. Te conectamos
-          con expertos certificados en psicología, finanzas, educación y desarrollo
+          con profesionales verificados en psicología, finanzas, educación y desarrollo
           laboral — todo en un solo lugar, de forma segura y personalizada.
 
           
         </p>
         <div className="hero-badges">
-          <span className="hero-badge">✅ Profesionales certificados</span>
+          <span className="hero-badge">✅ Credenciales verificadas</span>
           <span className="hero-badge">⏰ Flexibilidad de horarios</span>
-          <span className="hero-badge">🔒 Confidencialidad garantizada</span>
+          <span className="hero-badge">🔒 Información protegida</span>
           <span className="hero-badge">🎯 Servicios personalizados</span>
         </div>
       </section>

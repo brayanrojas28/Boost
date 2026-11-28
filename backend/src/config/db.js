@@ -1,27 +1,19 @@
 const mysql = require("mysql2/promise");
-require("dotenv").config();
+const env = require("./env");
 
-// CONEXION A LA BASE DE DATOS MySQL
+// MySQL connection pool. Tables are created with database/schema.sql (never at startup).
 const db = mysql.createPool({
-  host: process.env.DB_HOST || "127.0.0.1",
-  port: process.env.DB_PORT || "3306",
-  user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || "boostSoft",
+  host: env.DB_HOST,
+  port: env.DB_PORT,
+  user: env.DB_USER,
+  password: env.DB_PASSWORD,
+  database: env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0
+  queueLimit: 0,
+  // Return DATE/TIME/DATETIME columns as strings ("YYYY-MM-DD", "HH:mm:ss") to avoid timezone shifts.
+  dateStrings: true,
+  charset: "utf8mb4",
 });
-
-// Verificar la conexión a la base de datos
-(async () => {
-  try {
-    const connection = await db.getConnection();
-    console.log("Conectado a MySQL (BD: boostSoft)");
-    connection.release();
-  } catch (err) {
-    console.log("Error al conectar a MySQL:", err);
-  }
-})();
 
 module.exports = db;

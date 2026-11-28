@@ -1,10 +1,24 @@
-// Definimos el endpoint para clientes.
-const express = require('express');
+const express = require("express");
+const { auth, requireRole } = require("../middlewares/auth");
+const validate = require("../middlewares/validate");
+const { uploadProfileImage } = require("../middlewares/upload");
+const { idParams } = require("../validators/common");
+const { clientProfile } = require("../validators/profile.schemas");
+const controller = require("../controllers/user.controller");
+
 const router = express.Router();
 
-const userService = require('../controllers/user.auth.controller');
+router.get("/users/me", auth, controller.getMe);
+router.get("/users/:idUser", auth, validate({ params: idParams("idUser") }), controller.getUserById);
 
-// Cuando se el haga POST a /register/client, se ejecuta el controller
-router.post('/register/client', userService.registerUser);
+// The user id always comes from the token, never from the body.
+router.post(
+  "/register/client",
+  auth,
+  requireRole("client"),
+  uploadProfileImage,
+  validate({ body: clientProfile }),
+  controller.updateClientProfile
+);
 
 module.exports = router;
