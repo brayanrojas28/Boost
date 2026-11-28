@@ -9,7 +9,7 @@ const { errorHandler, notFoundHandler } = require("./middlewares/errorHandler");
 const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
 const professionalRoutes = require("./routes/professional.routes");
-const appointmentRoutes = require("./routes/appointment.routes");
+const schedulingRoutes = require("./routes/scheduling.routes");
 
 const app = express();
 
@@ -48,7 +48,7 @@ app.get("/api/health", async (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api", userRoutes);
 app.use("/api", professionalRoutes);
-app.use("/api", appointmentRoutes);
+app.use("/api", schedulingRoutes);
 
 app.use("/api", notFoundHandler);
 app.use(errorHandler);
