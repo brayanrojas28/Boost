@@ -27,7 +27,15 @@
 
 ## Screenshots
 
-Screenshots will be stored in [`docs/screenshots/`](docs/screenshots/) (pending).
+Captured from the running app with the demo data (`seed.sql`). More in [`docs/screenshots/`](docs/screenshots/).
+
+| | |
+|---|---|
+| ![Home page](docs/screenshots/01-home.png) <br> **Home** | ![Professionals gallery](docs/screenshots/02-professionals.png) <br> **Professionals (verified badge)** |
+| ![Public profile with booking](docs/screenshots/03-public-profile-booking.png) <br> **Public profile and booking** | ![My sessions](docs/screenshots/04-my-sessions.png) <br> **My sessions (reschedule / cancel)** |
+| ![Activities](docs/screenshots/05-activities.png) <br> **Activity manager** | ![Availability](docs/screenshots/06-availability.png) <br> **Professional availability** |
+| ![Marketplace](docs/screenshots/07-marketplace.png) <br> **Digital resources marketplace** | ![Admin verification](docs/screenshots/08-admin-verification.png) <br> **Admin: credential verification** |
+| ![Login](docs/screenshots/00-login.png) <br> **Login** | ![Mobile menu](docs/screenshots/09-mobile-menu.png) <br> **Dashboard menu at 360 px** |
 
 ## Project structure
 
