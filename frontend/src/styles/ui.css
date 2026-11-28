@@ -38,6 +38,11 @@
 
 .ui-card + .ui-card { margin-top: 1rem; }
 
+/* Inside grids the gap already separates the cards (keeps columns aligned). */
+.ui-grid > .ui-card + .ui-card,
+.stat-grid > .ui-card + .ui-card,
+.profile-columns > .ui-card + .ui-card { margin-top: 0; }
+
 .ui-card h2 {
   margin: 0 0 0.75rem;
   font-size: 1.15rem;
