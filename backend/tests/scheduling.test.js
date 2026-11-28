@@ -216,7 +216,15 @@ describe("Disponibilidad del profesional", () => {
 
   test("crea horarios consecutivos dentro del rango pedido", async () => {
     professionalRepo.findByUserId.mockResolvedValue(verifiedProfessional);
-    availabilityRepo.listByProfessionalAndDate.mockResolvedValue([]);
+    const existing = { idAvailability: 7, date: FUTURE_DATE, startTime: "15:00:00", endTime: "16:00:00", status: "blocked" };
+    availabilityRepo.listByProfessionalAndDate
+      .mockResolvedValueOnce([existing])
+      .mockResolvedValueOnce([
+        { idAvailability: 11, date: FUTURE_DATE, startTime: "09:00:00", endTime: "10:00:00", status: "available" },
+        { idAvailability: 12, date: FUTURE_DATE, startTime: "10:00:00", endTime: "11:00:00", status: "available" },
+        { idAvailability: 13, date: FUTURE_DATE, startTime: "11:00:00", endTime: "12:00:00", status: "available" },
+        existing,
+      ]);
 
     const res = await request(app)
       .post("/api/availability")
@@ -226,6 +234,12 @@ describe("Disponibilidad del profesional", () => {
     expect(res.status).toBe(201);
     const slots = availabilityRepo.insertMany.mock.calls[0][1];
     expect(slots.map((s) => `${s.startTime}-${s.endTime}`)).toEqual(["09:00-10:00", "10:00-11:00", "11:00-12:00"]);
+    // The response returns only the new slots, with their id and status.
+    expect(res.body.slots.map((s) => [s.id, s.startTime, s.status])).toEqual([
+      [11, "09:00", "available"],
+      [12, "10:00", "available"],
+      [13, "11:00", "available"],
+    ]);
   });
 
   test("rechaza horarios que se cruzan con los ya publicados (409)", async () => {

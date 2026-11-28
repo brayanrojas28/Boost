@@ -41,7 +41,7 @@ A ready-to-import Postman collection is in [`docs/postman/`](postman/).
 | --- | --- | --- | --- |
 | GET | `/availability/days?professional=<userId>` | optional | Days with slots and how many are free. |
 | GET | `/availability?professional=<userId>&date=YYYY-MM-DD` | optional | Slots of a day. Public: free future slots of verified professionals. Owner: every slot plus who booked it. |
-| POST | `/availability` | professional (verified) | `date`, `startTime`, `endTime`, `slotMinutes` (30/45/60/90). Splits the range into slots (max 16); rejects overlaps and past dates. |
+| POST | `/availability` | professional (verified) | `date`, `startTime`, `endTime`, `slotMinutes` (30/45/60/90). Splits the range into slots (max 16); rejects overlaps and past dates. Returns `{ message, slots }` with the `id` and `status` of each new slot. |
 | PATCH | `/availability/:id` | professional (owner) | `status`: `available` \| `blocked`. |
 | DELETE | `/availability/:id` | professional (owner) | Deletes a free slot; a slot with history is blocked instead. |
 | POST | `/sessions` | client | `idAvailability`, optional `service`. Transactional; `409` if the slot was just taken. |

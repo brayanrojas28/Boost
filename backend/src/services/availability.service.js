@@ -2,7 +2,7 @@ const availabilityRepo = require("../repositories/availability.repository");
 const professionalRepo = require("../repositories/professional.repository");
 const { withTransaction } = require("../utils/transaction");
 const { toSlot } = require("../utils/mappers");
-const { todayString, nowTimeString, isPast, toMinutes, fromMinutes } = require("../utils/dates");
+const { todayString, nowTimeString, isPast, toMinutes, fromMinutes, toHHmm } = require("../utils/dates");
 const { badRequest, forbidden, notFound, conflict } = require("../utils/AppError");
 
 const MAX_SLOTS_PER_REQUEST = 16;
@@ -43,7 +43,7 @@ const createSlots = async (user, { date, startTime, endTime, slotMinutes }) => {
     throw badRequest(`Puedes crear máximo ${MAX_SLOTS_PER_REQUEST} horarios a la vez.`);
   }
 
-  await withTransaction(async (conn) => {
+  return withTransaction(async (conn) => {
     const existing = await availabilityRepo.listByProfessionalAndDate(professional.idProfessional, date, conn);
     const overlaps = slots.some((slot) =>
       existing.some(
@@ -53,9 +53,12 @@ const createSlots = async (user, { date, startTime, endTime, slotMinutes }) => {
     );
     if (overlaps) throw conflict("Ya tienes horarios publicados que se cruzan con ese rango.");
     await availabilityRepo.insertMany(professional.idProfessional, slots, conn);
-  });
 
-  return slots;
+    // Return the stored slots (with id and status) so the client can manage them right away.
+    const created = new Set(slots.map((slot) => slot.startTime));
+    const saved = await availabilityRepo.listByProfessionalAndDate(professional.idProfessional, date, conn);
+    return saved.filter((row) => created.has(toHHmm(row.startTime))).map((row) => toSlot(row));
+  });
 };
 
 // Slots of one day. Public: only bookable (free and in the future). Owner: everything, with bookings.
