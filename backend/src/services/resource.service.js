@@ -1,7 +1,7 @@
 const resourceRepo = require("../repositories/resource.repository");
 const professionalRepo = require("../repositories/professional.repository");
 const { toResource } = require("../utils/mappers");
-const { badRequest, forbidden, notFound } = require("../utils/AppError");
+const { badRequest, conflict, forbidden, notFound } = require("../utils/AppError");
 
 const requireVerifiedProfessional = async (user) => {
   const professional = await professionalRepo.findByUserId(user.idUser);
@@ -52,8 +52,12 @@ const update = async (user, idResource, data) => {
   return getById(idResource, user);
 };
 
+// A resource that clients already obtained cannot be deleted: they would lose access to it.
 const remove = async (user, idResource) => {
   await loadOwned(user, idResource);
+  if ((await resourceRepo.countAcquisitions(idResource)) > 0) {
+    throw conflict("Este recurso ya fue adquirido por clientes y no se puede eliminar. Puedes editar su información.");
+  }
   await resourceRepo.remove(idResource);
   return { message: "Recurso eliminado." };
 };

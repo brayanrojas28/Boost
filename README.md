@@ -15,7 +15,7 @@
 | Scheduling (RF2) | Professionals publish availability split into 30/45/60/90-minute slots, block or delete them. Clients book, reschedule or cancel; professionals mark sessions as completed. Double booking is prevented at database level |
 | Activity log | Every booking, reschedule, cancellation and completion is recorded: who did it, when, and the details |
 | Activities | Professionals assign follow-up tasks to their clients; clients mark them as done |
-| Marketplace | Free or paid digital resources; links are only revealed to buyers. **Checkout is simulated (demo mode)** — no card data is requested or stored |
+| Marketplace | Free or paid digital resources; links are only revealed to buyers, and a resource that clients already obtained cannot be deleted. **Checkout is simulated (demo mode)** — no card data is requested or stored |
 | Contact | Contact form for the team and private messages to a professional, with an inbox for professionals and admins |
 
 ## Tech stack
@@ -23,7 +23,7 @@
 - **Frontend:** React 19, React Router 7, Create React App, React Testing Library
 - **Backend:** Node.js, Express 5, mysql2, zod, JSON Web Tokens, bcrypt, helmet, express-rate-limit, multer, nodemailer
 - **Database:** MySQL 8
-- **Tooling:** Jest + Supertest, Docker Compose (MySQL + API + nginx), GitHub Actions
+- **Tooling:** Jest + Supertest, Postman + Newman, Docker Compose (MySQL + API + nginx + Mailpit), GitHub Actions
 
 ## Screenshots
 
@@ -63,8 +63,17 @@ cp .env.example .env          # change the passwords and JWT_SECRET
 docker compose up --build
 ```
 
-Open http://localhost:3000. The database is created and filled with demo data on the first start.
-If ports 3000, 8080 or 3307 are already in use, change `WEB_PUBLIC_PORT`, `API_PUBLIC_PORT` or `DB_PUBLIC_PORT` in `.env` (and `APP_URL` to match the web port).
+The database is created and filled with demo data on the first start.
+
+| Service | URL |
+| --- | --- |
+| Web app | http://localhost:3000 |
+| API (also reachable through the web app at `/api`) | http://localhost:8088/api/health |
+| Mail inbox (Mailpit) — password recovery e-mails arrive here | http://localhost:8025 |
+| MySQL | `localhost:3310` (user and password from `.env`) |
+
+If a port is already in use, change `WEB_PUBLIC_PORT`, `API_PUBLIC_PORT`, `DB_PUBLIC_PORT` or `MAIL_UI_PUBLIC_PORT` in `.env` (keep `APP_URL` on the web port) and run `docker compose up -d` again.
+`docker compose down` stops the stack; `docker compose down -v` also deletes the data, so the demo data is loaded again on the next start.
 
 ### Option B — Local (Node.js 20+ and MySQL 8)
 
@@ -74,7 +83,7 @@ cd Boost/backend
 cp .env.example .env          # set DB_USER, DB_PASSWORD, JWT_SECRET…
 npm install
 npm run db:init -- --seed     # creates the boostSoft database, tables and demo data
-npm run dev                   # API on http://localhost:8080
+npm run dev                   # API on http://localhost:8080 (reset e-mails are printed in this console)
 
 # in a second terminal
 cd Boost/frontend
@@ -82,6 +91,8 @@ cp .env.example .env          # REACT_APP_API_URL=http://localhost:8080
 npm install
 npm start                     # web on http://localhost:3000
 ```
+
+If port 8080 is busy, set another `PORT` in `backend/.env` and use the same port in `REACT_APP_API_URL` (`frontend/.env`).
 
 You can also load the SQL by hand: `mysql -u root -p < backend/database/schema.sql` and then
 `mysql -u root -p boostSoft < backend/database/seed.sql`.
@@ -93,10 +104,10 @@ You can also load the SQL by hand: `mysql -u root -p < backend/database/schema.s
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | backend | MySQL connection (`DB_NAME` defaults to `boostSoft`) |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | backend | Token signing secret (required in production) and lifetime |
 | `CORS_ORIGIN`, `APP_URL` | backend | Allowed web origin(s) and public web URL for e-mail links |
-| `SMTP_*` | backend | Optional mail server; without it, development prints reset e-mails in the console |
+| `SMTP_*` | backend | Mail server. Docker uses the bundled Mailpit inbox by default; without `SMTP_HOST` the local API prints reset e-mails in the console |
 | `REACT_APP_API_URL` | frontend | API base URL (empty = same origin) |
 | `TZ` | backend / Docker | Time zone used to reject bookings in the past (Docker default `America/Bogota`) |
-| `DB_ROOT_PASSWORD`, `DB_PUBLIC_PORT`, `API_PUBLIC_PORT`, `WEB_PUBLIC_PORT` | root `.env` (Docker) | MySQL root password and host ports of the Compose services |
+| `DB_ROOT_PASSWORD`, `WEB_PUBLIC_PORT`, `API_PUBLIC_PORT`, `DB_PUBLIC_PORT`, `MAIL_UI_PUBLIC_PORT` | root `.env` (Docker) | MySQL root password and host ports (defaults 3000, 8088, 3310, 8025) |
 
 Full list in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -112,6 +123,8 @@ Created by `seed.sql`. **All data is fictitious.** Password for every account: `
 | `1000000004` | Professional | Marta (coaching) — credential pending |
 | `1000000005` | Client | Camila — upcoming and past sessions, activities |
 | `1000000006` | Client | Julián — new client |
+
+Running the Postman collection changes the demo data (it books and cancels sessions, creates resources and reviews Marta's credential). Run `docker compose down -v && docker compose up -d` to start over.
 
 ## API overview
 
@@ -135,7 +148,12 @@ Details in [docs/API.md](docs/API.md) and the Postman collection in [docs/postma
 ```bash
 cd backend && npm test                        # API tests (no database needed: repositories are mocked)
 cd frontend && npm test -- --watchAll=false   # UI tests
+
+# End-to-end API run against the Docker stack (59 requests, 151 assertions)
+npx newman run docs/postman/Boost.postman_collection.json -e docs/postman/Boost.postman_environment.json
 ```
+
+The Postman collection can also be imported in Postman and executed with the Collection Runner. It logs in with the demo accounts, keeps one token per role, stores the ids it creates and reads the password-recovery e-mail from Mailpit. The API rate limits (10 logins and 5 password-recovery requests per 15 minutes per IP) allow two full runs in a row.
 
 GitHub Actions runs both suites and the production build on every push and pull request.
 

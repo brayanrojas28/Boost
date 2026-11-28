@@ -26,6 +26,12 @@ Short record of the choices made while finishing the MVP, and why.
 
 11. **Honest marketing copy.** Unverifiable claims from the prototype (user counts, ratings, "24/7", "certified experts") were replaced by descriptions of what the platform actually does.
 
+12. **Bundled mail inbox.** Docker Compose includes Mailpit (a local SMTP server with a web inbox), so password recovery works end to end without an external provider. Production only needs `SMTP_*` pointing to a real provider.
+
+13. **Obtained resources are kept.** A resource that at least one client obtained (free or paid) cannot be deleted (`409`); the professional can still edit it. Deleting it would remove the client's access to something they acquired or paid for.
+
+14. **Docker host ports.** Defaults are 3000 (web), 8088 (API), 3310 (MySQL) and 8025 (mail inbox) because 8080 and 3307 are frequently used by other local services; all of them can be changed in `.env`.
+
 ## Out of scope / roadmap
 
 - Real payment gateway and paid sessions.

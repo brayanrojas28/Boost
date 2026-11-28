@@ -1,49 +1,118 @@
 {
   "info": {
     "name": "BOOST API",
-    "description": "BOOST REST API. Run 'Auth > Login' first: it stores the token in the collection variable `token`. Demo accounts (seed.sql) use the password Demo1234: admin 1000000001, professionals 1000000002/1000000003 (verified) and 1000000004 (pending), clients 1000000005/1000000006. Requests that create or list items store their id (idAvailability, idSession, idProfessional, idActivity, idResource, idMessage) automatically, and {{date}} is kept 7 days in the future.",
+    "description": "BOOST REST API. Run the whole collection in order (Runner or `npx newman run`): it logs in with the demo accounts, stores one token per role (tokenClient, tokenProfessional, tokenAdmin) and the ids it creates, and checks every response. It can be executed several times: it registers a new user and publishes slots on a random future date on each run. Demo accounts (seed.sql), password Demo1234: admin 1000000001, professionals 1000000002 (Laura) / 1000000003 (verified) and 1000000004 (Marta), clients 1000000005 (Camila) / 1000000006. Password recovery reads the e-mail from Mailpit ({{mailpitUrl}}), included in docker compose. Rate limits per IP: 10 logins and 5 password-recovery requests every 15 minutes, so the full collection can run twice in a row; wait 15 minutes (or restart the API) before running it again.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Checks applied to every response",
+          "pm.test(\"No sensitive fields in the response\", () => {",
+          "  pm.expect(pm.response.text()).to.not.match(/\"(password|resetToken|resetTokenExp)\"\\s*:/);",
+          "});",
+          "if (pm.response.code >= 400) {",
+          "  pm.test(\"Errors have the shape { error }\", () => {",
+          "    const body = pm.response.json();",
+          "    pm.expect(Object.keys(body)).to.eql([\"error\"]);",
+          "    pm.expect(body.error).to.be.a(\"string\");",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8080/api"
+      "value": "http://localhost:3000/api"
     },
     {
-      "key": "token",
+      "key": "mailpitUrl",
+      "value": "http://localhost:8025"
+    },
+    {
+      "key": "tokenClient",
+      "value": ""
+    },
+    {
+      "key": "tokenProfessional",
+      "value": ""
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenNewUser",
+      "value": ""
+    },
+    {
+      "key": "clientUserId",
       "value": ""
     },
     {
       "key": "professionalUserId",
-      "value": "2"
+      "value": ""
     },
     {
-      "key": "idProfessional",
-      "value": "1"
+      "key": "newUserName",
+      "value": ""
     },
     {
-      "key": "idAvailability",
-      "value": "1"
+      "key": "newEmail",
+      "value": ""
     },
     {
-      "key": "idSession",
-      "value": "1"
-    },
-    {
-      "key": "idActivity",
-      "value": "1"
-    },
-    {
-      "key": "idResource",
-      "value": "1"
-    },
-    {
-      "key": "idMessage",
-      "value": "1"
+      "key": "resetToken",
+      "value": ""
     },
     {
       "key": "date",
-      "value": "2026-12-01"
+      "value": ""
+    },
+    {
+      "key": "slotA",
+      "value": ""
+    },
+    {
+      "key": "slotB",
+      "value": ""
+    },
+    {
+      "key": "slotC",
+      "value": ""
+    },
+    {
+      "key": "slotD",
+      "value": ""
+    },
+    {
+      "key": "idSession",
+      "value": ""
+    },
+    {
+      "key": "idProfessional",
+      "value": ""
+    },
+    {
+      "key": "idActivity",
+      "value": ""
+    },
+    {
+      "key": "idResource",
+      "value": ""
+    },
+    {
+      "key": "idPaidResource",
+      "value": ""
+    },
+    {
+      "key": "idMessage",
+      "value": ""
     }
   ],
   "item": [
@@ -52,8 +121,23 @@
       "item": [
         {
           "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"API and database up\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/health",
@@ -63,21 +147,37 @@
               "path": [
                 "health"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
-          }
+          },
+          "response": []
         }
       ]
     },
     {
-      "name": "Auth",
+      "name": "Auth (RF1)",
       "item": [
         {
           "name": "Login (client Camila)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.collectionVariables.set(\"tokenClient\", result.token);",
+                  "pm.collectionVariables.set(\"clientUserId\", result.user.id);",
+                  "pm.test(\"Role client\", () => pm.expect(result.user.role).to.eql(\"client\"));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -93,9 +193,6 @@
                 "auth",
                 "login"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             },
             "body": {
               "mode": "raw",
@@ -107,24 +204,30 @@
               }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Login (professional Laura)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.token) pm.collectionVariables.set('token', data.token);",
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.collectionVariables.set(\"tokenProfessional\", result.token);",
+                  "pm.collectionVariables.set(\"professionalUserId\", result.user.id);",
+                  "pm.test(\"Professional verified\", () => pm.expect(result.user.verificationStatus).to.eql(\"verified\"));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Login (professional Laura)",
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -140,9 +243,6 @@
                 "auth",
                 "login"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             },
             "body": {
               "mode": "raw",
@@ -154,24 +254,27 @@
               }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Login (admin)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.token) pm.collectionVariables.set('token', data.token);",
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenAdmin\", pm.response.json().token);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Login (admin)",
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -188,9 +291,6 @@
                 "login"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userName\": \"1000000001\",\n  \"password\": \"Demo1234\"\n}",
@@ -201,24 +301,85 @@
               }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Login with wrong password",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.token) pm.collectionVariables.set('token', data.token);",
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Register",
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"1000000005\",\n  \"password\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register (new client)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Unique document and e-mail on every run",
+                  "const stamp = String(Date.now()).slice(-9);",
+                  "pm.collectionVariables.set(\"newUserName\", \"9\" + stamp);",
+                  "pm.collectionVariables.set(\"newEmail\", `postman.${stamp}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"tokenNewUser\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -235,12 +396,9 @@
                 "register"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userName\": \"1234567890\",\n  \"fullName\": \"Nueva Persona\",\n  \"email\": \"nueva@example.com\",\n  \"password\": \"Segura123\",\n  \"role\": \"client\"\n}",
+              "raw": "{\n  \"userName\": \"{{newUserName}}\",\n  \"fullName\": \"Cliente Postman\",\n  \"email\": \"{{newEmail}}\",\n  \"password\": \"Segura123\",\n  \"role\": \"client\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -248,24 +406,87 @@
               }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Register with an existing document",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.token) pm.collectionVariables.set('token', data.token);",
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"1000000005\",\n  \"fullName\": \"Duplicado\",\n  \"email\": \"otro.correo@example.com\",\n  \"password\": \"Segura123\",\n  \"role\": \"client\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         },
         {
           "name": "Forgot password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "// Read the reset link from the Mailpit inbox (docker compose)",
+                  "const mailpit = pm.collectionVariables.get(\"mailpitUrl\");",
+                  "const email = pm.collectionVariables.get(\"newEmail\");",
+                  "pm.sendRequest(`${mailpit}/api/v1/search?query=${encodeURIComponent(\"to:\" + email)}&limit=1`, (err, res) => {",
+                  "  pm.test(\"Reset e-mail delivered to Mailpit\", () => {",
+                  "    pm.expect(err).to.eql(null);",
+                  "    pm.expect(res.json().messages.length).to.be.above(0);",
+                  "  });",
+                  "  if (err || !res.json().messages.length) return;",
+                  "  pm.sendRequest(`${mailpit}/api/v1/message/${res.json().messages[0].ID}`, (err2, full) => {",
+                  "    const match = full.json().Text.match(/reset-password\\?token=([a-f0-9]{64})/);",
+                  "    pm.test(\"E-mail contains the reset link\", () => pm.expect(match).to.not.eql(null));",
+                  "    if (match) pm.collectionVariables.set(\"resetToken\", match[1]);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -282,24 +503,36 @@
                 "forgot-password"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"camila.demo@example.com\"\n}",
+              "raw": "{\n  \"email\": \"{{newEmail}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Reset password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -316,19 +549,111 @@
                 "reset-password"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"<token del correo>\",\n  \"password\": \"NuevaClave123\"\n}",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"NuevaClave123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "response": []
+        },
+        {
+          "name": "Reset password again (token already used)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 or 429\", () => pm.expect(pm.response.code).to.be.oneOf([400, 429]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password"
+              ]
+            },
+            "description": "400 = token already used. 429 = the recovery rate limit (5 requests / 15 min) answered first; both mean it was rejected.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"OtraClave123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login with the new password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenNewUser\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"{{newUserName}}\",\n  \"password\": \"NuevaClave123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -336,9 +661,31 @@
       "name": "Users & profiles",
       "item": [
         {
-          "name": "Me",
+          "name": "Me (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Own profile\", () => pm.expect(pm.response.json().userName).to.eql(\"1000000005\"));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/users/me",
@@ -349,23 +696,107 @@
                 "users",
                 "me"
               ]
-            },
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Another user's profile (forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenClient}}",
                   "type": "string"
                 }
               ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "1"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
-          "name": "Save client profile (multipart)",
+          "name": "Me without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save client profile (multipart, new client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Profile completed\", () => pm.expect(pm.response.json().user.dataCompleted).to.eql(true));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNewUser}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/register/client",
@@ -375,16 +806,6 @@
               "path": [
                 "register",
                 "client"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
               ]
             },
             "body": {
@@ -406,18 +827,48 @@
                   "type": "text"
                 },
                 {
+                  "key": "occupation",
+                  "value": "Estudiante",
+                  "type": "text"
+                },
+                {
                   "key": "profileImage",
                   "type": "file",
-                  "src": []
+                  "src": [],
+                  "disabled": true,
+                  "description": "Optional JPG/PNG/WEBP up to 5 MB"
                 }
               ]
             }
-          }
+          },
+          "response": []
         },
         {
-          "name": "Save professional profile (multipart)",
+          "name": "Save professional profile (multipart, Laura)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Still verified\", () => pm.expect(pm.response.json().user.verificationStatus).to.eql(\"verified\"));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/register/professional",
@@ -429,22 +880,13 @@
                 "professional"
               ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "description": "Same profession and license as before, so the credential stays verified. Changing them sends it back to review.",
             "body": {
               "mode": "formdata",
               "formdata": [
                 {
                   "key": "phoneNumber",
-                  "value": "3001234567",
+                  "value": "3000000002",
                   "type": "text"
                 },
                 {
@@ -459,7 +901,7 @@
                 },
                 {
                   "key": "bio",
-                  "value": "Psicóloga con enfoque en manejo del estrés.",
+                  "value": "Perfil de demostración. Psicóloga ficticia enfocada en manejo del estrés y hábitos de autocuidado.",
                   "type": "text"
                 },
                 {
@@ -479,22 +921,45 @@
                 },
                 {
                   "key": "languages",
-                  "value": "[\"Español\"]",
+                  "value": "[\"Español\",\"Inglés\"]",
                   "type": "text"
                 },
                 {
                   "key": "softSkills",
-                  "value": "[\"Empatía\"]",
+                  "value": "[\"Empatía\",\"Comunicación\",\"Paciencia\"]",
                   "type": "text"
+                },
+                {
+                  "key": "profileImage",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true,
+                  "description": "Optional JPG/PNG/WEBP up to 5 MB"
                 }
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "List professionals (verified)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only verified\", () => pm.response.json().forEach((p) => pm.expect(p.verificationStatus).to.eql(\"verified\")));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/professionals?verified=true",
@@ -510,16 +975,35 @@
                   "value": "true"
                 }
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Professional public profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/professionals/{{professionalUserId}}",
@@ -530,28 +1014,109 @@
                 "professionals",
                 "{{professionalUserId}}"
               ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Availability & sessions (RF2)",
+      "item": [
+        {
+          "name": "Publish slots (professional)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Random future date so the collection can run several times without overlapping slots",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 30 + Math.floor(Math.random() * 330));",
+                  "const pad = (n) => String(n).padStart(2, \"0\");",
+                  "pm.collectionVariables.set(\"date\", `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);"
+                ]
+              }
             },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const slots = pm.response.json().slots;",
+                  "pm.test(\"4 slots with id\", () => { pm.expect(slots.length).to.eql(4); slots.forEach((s) => pm.expect(s.id).to.be.a(\"number\")); });",
+                  "[\"slotA\", \"slotB\", \"slotC\", \"slotD\"].forEach((key, i) => pm.collectionVariables.set(key, slots[i].id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenProfessional}}",
                   "type": "string"
                 }
               ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{date}}\",\n  \"startTime\": \"08:00\",\n  \"endTime\": \"12:00\",\n  \"slotMinutes\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Availability & sessions",
-      "item": [
+          },
+          "response": []
+        },
         {
           "name": "Days with availability",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Includes the new date\", () => pm.expect(pm.response.json().map((d) => d.date)).to.include(pm.collectionVariables.get(\"date\")));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/availability/days?professional={{professionalUserId}}",
@@ -568,23 +1133,36 @@
                   "value": "{{professionalUserId}}"
                 }
               ]
-            },
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Slots of a day",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"4 free slots, no client data\", () => { const s = pm.response.json(); pm.expect(s.length).to.eql(4); s.forEach((x) => pm.expect(x).to.not.have.property(\"booking\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenClient}}",
                   "type": "string"
                 }
               ]
-            }
-          }
-        },
-        {
-          "name": "Slots of a day",
-          "request": {
-            "method": "GET",
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/availability?professional={{professionalUserId}}&date={{date}}",
@@ -604,87 +1182,35 @@
                   "value": "{{date}}"
                 }
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const data = pm.response.json();",
-                  "if (Array.isArray(data) && data.length) pm.collectionVariables.set(\"idAvailability\", data[0].id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Publish slots (professional)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/availability",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "availability"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"date\": \"{{date}}\",\n  \"startTime\": \"14:00\",\n  \"endTime\": \"17:00\",\n  \"slotMinutes\": 60\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.slots && data.slots.length) pm.collectionVariables.set(\"idAvailability\", data.slots[0].id);"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "Block slot (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -692,23 +1218,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/availability/{{idAvailability}}",
+              "raw": "{{baseUrl}}/availability/{{slotD}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "availability",
-                "{{idAvailability}}"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+                "{{slotD}}"
               ]
             },
             "body": {
@@ -720,39 +1236,74 @@
                 }
               }
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Delete slot (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/availability/{{idAvailability}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "availability",
-                "{{idAvailability}}"
-              ]
-            },
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenProfessional}}",
                   "type": "string"
                 }
               ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/availability/{{slotD}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability",
+                "{{slotD}}"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Book session (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"idSession\", pm.response.json().session.id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -768,19 +1319,9 @@
                 "sessions"
               ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idAvailability\": \"{{idAvailability}}\",\n  \"service\": \"Primera sesión\"\n}",
+              "raw": "{\n  \"idAvailability\": \"{{slotA}}\",\n  \"service\": \"Primera sesión\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -788,23 +1329,86 @@
               }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Book the same slot again (double booking)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.session) pm.collectionVariables.set(\"idSession\", data.session.id);"
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAvailability\": \"{{slotA}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         },
         {
           "name": "My sessions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contains the new session\", () => pm.expect(pm.response.json().map((s) => s.id)).to.include(Number(pm.collectionVariables.get(\"idSession\"))));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/sessions/me",
@@ -815,23 +1419,35 @@
                 "sessions",
                 "me"
               ]
-            },
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reschedule session (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenClient}}",
                   "type": "string"
                 }
               ]
-            }
-          }
-        },
-        {
-          "name": "Reschedule session",
-          "request": {
-            "method": "POST",
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -849,73 +1465,43 @@
                 "reschedule"
               ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idAvailability\": \"{{idAvailability}}\"\n}",
+              "raw": "{\n  \"idAvailability\": \"{{slotB}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "response": []
         },
         {
-          "name": "Cancel session",
+          "name": "Complete a future session (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/sessions/{{idSession}}/cancel",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "sessions",
-                "{{idSession}}",
-                "cancel"
-              ]
-            },
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenProfessional}}",
                   "type": "string"
                 }
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Complete session (professional)",
-          "request": {
-            "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
@@ -933,14 +1519,60 @@
                 "complete"
               ]
             },
+            "description": "Only sessions that already started can be marked as completed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel session (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cancelled by the client (kept in history)\", () => { const s = pm.response.json().session; pm.expect(s.status).to.eql(\"cancelled\"); pm.expect(s.cancelledBy).to.eql(\"client\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenClient}}",
                   "type": "string"
                 }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{idSession}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{idSession}}",
+                "cancel"
               ]
             },
             "body": {
@@ -952,12 +1584,35 @@
                 }
               }
             }
-          }
+          },
+          "response": []
         },
         {
-          "name": "Activity log (professional/admin)",
+          "name": "Activity log (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Booked, rescheduled and cancelled are logged\", () => { const t = pm.response.text(); [\"booked\", \"rescheduled\", \"cancelled\"].forEach((a) => pm.expect(t).to.include(`\"${a}\"`)); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/activity-log?limit=50",
@@ -973,116 +1628,83 @@
                   "value": "50"
                 }
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
     {
-      "name": "Admin",
+      "name": "Admin (credential verification)",
       "item": [
         {
-          "name": "Professionals pending review",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/admin/professionals?status=pending",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "professionals"
-              ],
-              "query": [
-                {
-                  "key": "status",
-                  "value": "pending"
-                }
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
+          "name": "Professionals (all statuses)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (Array.isArray(data) && data.length) pm.collectionVariables.set(\"idProfessional\", data[0].idProfessional);"
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const marta = pm.response.json().find((p) => p.document === \"1000000004\");",
+                  "pm.test(\"Demo professional Marta listed\", () => pm.expect(marta).to.not.eql(undefined));",
+                  "if (marta) pm.collectionVariables.set(\"idProfessional\", marta.idProfessional);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Verify credential",
+          ],
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/admin/professionals/{{idProfessional}}/verify",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "professionals",
-                "{{idProfessional}}",
-                "verify"
-              ]
-            },
+            "method": "GET",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenAdmin}}",
                   "type": "string"
                 }
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals"
+              ]
+            },
+            "description": "Use ?status=pending|verified|rejected to filter."
+          },
+          "response": []
         },
         {
           "name": "Reject credential",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1101,16 +1723,6 @@
                 "reject"
               ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"El número de tarjeta profesional no coincide con el registro.\"\n}",
@@ -1120,7 +1732,102 @@
                 }
               }
             }
-          }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify credential",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals/{{idProfessional}}/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals",
+                "{{idProfessional}}",
+                "verify"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin endpoint as client (forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/professionals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "professionals"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -1128,36 +1835,31 @@
       "name": "Activities",
       "item": [
         {
-          "name": "My activities",
+          "name": "My clients (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Camila is a client\", () => pm.expect(pm.response.text()).to.include(\"Camila\"));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/activities/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "activities",
-                "me"
-              ]
-            },
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenProfessional}}",
                   "type": "string"
                 }
               ]
-            }
-          }
-        },
-        {
-          "name": "My clients (professional)",
-          "request": {
-            "method": "GET",
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/activities/clients",
@@ -1168,23 +1870,36 @@
                 "activities",
                 "clients"
               ]
-            },
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Assign activity (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"idActivity\", pm.response.json().activity.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenProfessional}}",
                   "type": "string"
                 }
               ]
-            }
-          }
-        },
-        {
-          "name": "Assign activity (professional)",
-          "request": {
-            "method": "POST",
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1200,19 +1915,9 @@
                 "activities"
               ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idUser\": 5,\n  \"title\": \"Registro de hábitos\",\n  \"description\": \"Anota tus hábitos durante una semana.\",\n  \"dueDate\": \"{{date}}\"\n}",
+              "raw": "{\n  \"idUser\": \"{{clientUserId}}\",\n  \"title\": \"Registro de hábitos\",\n  \"description\": \"Anota tus hábitos durante una semana.\",\n  \"dueDate\": \"{{date}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1220,23 +1925,33 @@
               }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Update activity (professional)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.activity) pm.collectionVariables.set(\"idActivity\", data.activity.id);"
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Update activity (professional)",
+          ],
           "request": {
             "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1253,31 +1968,82 @@
                 "{{idActivity}}"
               ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Registro de hábitos (actualizado)\",\n  \"description\": \"\",\n  \"dueDate\": \"{{date}}\"\n}",
+              "raw": "{\n  \"title\": \"Registro de hábitos (actualizado)\",\n  \"description\": \"Anota tus hábitos y cómo te sentiste.\",\n  \"dueDate\": \"{{date}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "response": []
         },
         {
-          "name": "Change status",
+          "name": "My activities (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/activities/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "activities",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mark activity as done (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1295,16 +2061,6 @@
                 "status"
               ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"done\"\n}",
@@ -1314,12 +2070,34 @@
                 }
               }
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Delete activity (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/activities/{{idActivity}}",
@@ -1330,128 +2108,41 @@
                 "activities",
                 "{{idActivity}}"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
     {
-      "name": "Marketplace",
+      "name": "Marketplace and demo payments",
       "item": [
         {
-          "name": "Catalog",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/resources",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "resources"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
+          "name": "Create free resource (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"idResource\", pm.response.json().resource.id);"
+                ]
+              }
             }
-          }
-        },
-        {
-          "name": "Resource detail",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/resources/{{idResource}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "resources",
-                "{{idResource}}"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "My resources (professional)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/resources/mine",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "resources",
-                "mine"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "My library (client)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/resources/acquired",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "resources",
-                "acquired"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create resource (professional)",
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1465,16 +2156,6 @@
               ],
               "path": [
                 "resources"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
               ]
             },
             "body": {
@@ -1487,23 +2168,34 @@
               }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Create paid resource (professional)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.resource) pm.collectionVariables.set(\"idResource\", data.resource.id);"
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"idPaidResource\", pm.response.json().resource.id);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Update resource (professional)",
+          ],
           "request": {
-            "method": "PUT",
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1511,67 +2203,177 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/resources/{{idResource}}",
+              "raw": "{{baseUrl}}/resources",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "resources",
-                "{{idResource}}"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+                "resources"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Guía de hábitos saludables\",\n  \"description\": \"Guía breve con ejercicios semanales.\",\n  \"url\": \"https://example.com/guia\",\n  \"category\": \"Bienestar\",\n  \"price\": 10000\n}",
+              "raw": "{\n  \"title\": \"Curso de hábitos\",\n  \"description\": \"Curso corto en video con ejercicios.\",\n  \"url\": \"https://example.com/curso\",\n  \"category\": \"Bienestar\",\n  \"price\": 15000\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "response": []
         },
         {
-          "name": "Delete resource (professional)",
+          "name": "Update resource (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/resources/{{idResource}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "resources",
-                "{{idResource}}"
-              ]
-            },
+            "method": "PUT",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenProfessional}}",
                   "type": "string"
                 }
               ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/resources/{{idPaidResource}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "{{idPaidResource}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Curso de hábitos (actualizado)\",\n  \"description\": \"Curso corto en video con ejercicios.\",\n  \"url\": \"https://example.com/curso\",\n  \"category\": \"Bienestar\",\n  \"price\": 15000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
-          }
+          },
+          "response": []
+        },
+        {
+          "name": "Catalog (public, no links)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Links hidden in the catalog\", () => pm.response.json().forEach((r) => pm.expect(r.url ?? null).to.eql(null)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Paid resource detail before paying",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Link hidden\", () => pm.expect(pm.response.json().url ?? null).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resources/{{idPaidResource}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "{{idPaidResource}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Acquire free resource (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Link revealed\", () => pm.expect(pm.response.json().resource.url).to.eql(\"https://example.com/guia\"));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1589,14 +2391,58 @@
                 "acquire"
               ]
             },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Acquire paid resource without paying (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenClient}}",
                   "type": "string"
                 }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/resources/{{idPaidResource}}/acquire",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "{{idPaidResource}}",
+                "acquire"
               ]
             },
             "body": {
@@ -1608,12 +2454,34 @@
                 }
               }
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Demo checkout (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1630,31 +2498,123 @@
                 "checkout"
               ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
+            "description": "Simulated payment (demo mode): no card data is requested and no money is charged.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idResource\": \"{{idResource}}\"\n}",
+              "raw": "{\n  \"idResource\": \"{{idPaidResource}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "response": []
+        },
+        {
+          "name": "Paid resource detail after paying",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Link revealed\", () => pm.expect(pm.response.json().url).to.eql(\"https://example.com/curso\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resources/{{idPaidResource}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "{{idPaidResource}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My library (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resources/acquired",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "acquired"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "My payments (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/payments/me",
@@ -1665,18 +2625,143 @@
                 "payments",
                 "me"
               ]
-            },
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My resources (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{tokenProfessional}}",
                   "type": "string"
                 }
               ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resources/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "mine"
+              ]
             }
-          }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete an acquired resource (rejected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resources/{{idResource}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "{{idResource}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create and delete a resource (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const id = pm.response.json().resource.id;",
+                  "pm.sendRequest({ url: `${pm.collectionVariables.get(\"baseUrl\")}/resources/${id}`, method: \"DELETE\", header: { Authorization: `Bearer ${pm.collectionVariables.get(\"tokenProfessional\")}` } }, (err, res) => {",
+                  "  pm.test(\"Resource without acquisitions deleted\", () => pm.expect(res.code).to.eql(200));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/resources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Recurso temporal\",\n  \"description\": \"Se crea y se elimina en la prueba.\",\n  \"url\": \"https://example.com/temporal\",\n  \"category\": \"Otro\",\n  \"price\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -1684,9 +2769,23 @@
       "name": "Contact",
       "item": [
         {
-          "name": "Send message",
+          "name": "Send message to the team (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1702,9 +2801,6 @@
                 "contact"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Visitante\",\n  \"email\": \"visitante@example.com\",\n  \"subject\": \"Información\",\n  \"message\": \"Quisiera saber cómo funciona BOOST.\"\n}",
@@ -1714,12 +2810,89 @@
                 }
               }
             }
-          }
+          },
+          "response": []
         },
         {
-          "name": "Inbox (professional/admin)",
+          "name": "Send message to a professional (client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contact",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contact"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Camila Cliente Demo\",\n  \"email\": \"camila.demo@example.com\",\n  \"subject\": \"Consulta\",\n  \"message\": \"Hola, ¿tienes horarios en la noche?\",\n  \"professional\": \"{{professionalUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Inbox (professional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"Has messages\", () => pm.expect(list.length).to.be.above(0));",
+                  "if (list.length) pm.collectionVariables.set(\"idMessage\", list[0].id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/messages",
@@ -1729,35 +2902,35 @@
               "path": [
                 "messages"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Mark as read (professional)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (Array.isArray(data) && data.length) pm.collectionVariables.set(\"idMessage\", data[0].id);"
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Mark as read",
+          ],
           "request": {
             "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenProfessional}}",
+                  "type": "string"
+                }
+              ]
+            },
             "header": [
               {
                 "key": "Content-Type",
@@ -1775,16 +2948,6 @@
                 "read"
               ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -1794,25 +2957,48 @@
                 }
               }
             }
-          }
+          },
+          "response": []
+        },
+        {
+          "name": "Team inbox (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messages"
+              ]
+            }
+          },
+          "response": []
         }
       ]
-    }
-  ],
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "const pad = (n) => String(n).padStart(2, \"0\");",
-          "const d = new Date(); d.setDate(d.getDate() + 7);",
-          "const future = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
-          "const current = pm.collectionVariables.get(\"date\");",
-          "const today = new Date().toISOString().slice(0, 10);",
-          "if (!current || current <= today) pm.collectionVariables.set(\"date\", future);"
-        ]
-      }
     }
   ]
 }
