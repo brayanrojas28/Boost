@@ -15,6 +15,10 @@ docker compose up --build
 | API | http://localhost:8080/api/health |
 | MySQL | `localhost:3307` (user from `.env`) |
 
+Host ports can be changed in `.env` with `WEB_PUBLIC_PORT`, `API_PUBLIC_PORT` and `DB_PUBLIC_PORT` (update `APP_URL`
+to the web port). `TZ` (default `America/Bogota`) sets the clock of the API and MySQL, which is used to reject
+bookings and slots in the past.
+
 On the **first** start MySQL runs `backend/database/schema.sql` and `seed.sql` (demo data). They only run when
 the `db_data` volume is empty; to start from scratch run `docker compose down -v`.
 

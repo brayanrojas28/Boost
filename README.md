@@ -10,10 +10,10 @@
 
 | Area | What it does |
 | --- | --- |
-| Accounts | Two-step registration (account → profile with photo), login with document number + password (JWT), password recovery by e-mail, roles: client, professional, admin |
+| Accounts (RF1) | Two-step registration (account → profile with photo), login with document number + password (JWT), password recovery by e-mail, roles: client, professional, admin |
 | Credential verification | Professionals start as *pending*; an admin verifies or rejects the credential (with a reason). Only verified professionals can be booked or publish resources |
-| Scheduling (RF1) | Professionals publish availability split into 30/45/60/90-minute slots, block or delete them. Clients book, reschedule or cancel; professionals mark sessions as completed. Double booking is prevented at database level |
-| Activity log (RF2) | Every booking, reschedule, cancellation and completion is recorded: who did it, when, and the details |
+| Scheduling (RF2) | Professionals publish availability split into 30/45/60/90-minute slots, block or delete them. Clients book, reschedule or cancel; professionals mark sessions as completed. Double booking is prevented at database level |
+| Activity log | Every booking, reschedule, cancellation and completion is recorded: who did it, when, and the details |
 | Activities | Professionals assign follow-up tasks to their clients; clients mark them as done |
 | Marketplace | Free or paid digital resources; links are only revealed to buyers. **Checkout is simulated (demo mode)** — no card data is requested or stored |
 | Contact | Contact form for the team and private messages to a professional, with an inbox for professionals and admins |
@@ -64,6 +64,7 @@ docker compose up --build
 ```
 
 Open http://localhost:3000. The database is created and filled with demo data on the first start.
+If ports 3000, 8080 or 3307 are already in use, change `WEB_PUBLIC_PORT`, `API_PUBLIC_PORT` or `DB_PUBLIC_PORT` in `.env` (and `APP_URL` to match the web port).
 
 ### Option B — Local (Node.js 20+ and MySQL 8)
 
@@ -94,6 +95,8 @@ You can also load the SQL by hand: `mysql -u root -p < backend/database/schema.s
 | `CORS_ORIGIN`, `APP_URL` | backend | Allowed web origin(s) and public web URL for e-mail links |
 | `SMTP_*` | backend | Optional mail server; without it, development prints reset e-mails in the console |
 | `REACT_APP_API_URL` | frontend | API base URL (empty = same origin) |
+| `TZ` | backend / Docker | Time zone used to reject bookings in the past (Docker default `America/Bogota`) |
+| `DB_ROOT_PASSWORD`, `DB_PUBLIC_PORT`, `API_PUBLIC_PORT`, `WEB_PUBLIC_PORT` | root `.env` (Docker) | MySQL root password and host ports of the Compose services |
 
 Full list in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -154,8 +157,8 @@ GitHub Actions runs both suites and the production build on every push and pull 
 
 ## Authors
 
-- **Brayan Stiven Rojas Fernández** — [@brayanrojas28](https://github.com/brayanrojas28)
-- **Daniel Castro Calderín**
+- **Brayan Stiven Rojas Fernández** — backend — [@brayanrojas28](https://github.com/brayanrojas28)
+- **Daniel Castro Calderín** — frontend / UX
 
 ## License
 

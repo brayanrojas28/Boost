@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "BOOST API",
-    "description": "BOOST REST API. Run 'Auth > Login' first: it stores the token in the collection variable `token`. Demo accounts (seed.sql) use the password Demo1234: admin 1000000001, professionals 1000000002/1000000003 (verified) and 1000000004 (pending), clients 1000000005/1000000006.",
+    "description": "BOOST REST API. Run 'Auth > Login' first: it stores the token in the collection variable `token`. Demo accounts (seed.sql) use the password Demo1234: admin 1000000001, professionals 1000000002/1000000003 (verified) and 1000000004 (pending), clients 1000000005/1000000006. Requests that create or list items store their id (idAvailability, idSession, idProfessional, idActivity, idResource, idMessage) automatically, and {{date}} is kept 7 days in the future.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -615,7 +615,19 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (Array.isArray(data) && data.length) pm.collectionVariables.set(\"idAvailability\", data[0].id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Publish slots (professional)",
@@ -655,7 +667,19 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.slots && data.slots.length) pm.collectionVariables.set(\"idAvailability\", data.slots[0].id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Block slot (professional)",
@@ -763,7 +787,19 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.session) pm.collectionVariables.set(\"idSession\", data.session.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "My sessions",
@@ -986,7 +1022,19 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (Array.isArray(data) && data.length) pm.collectionVariables.set(\"idProfessional\", data[0].idProfessional);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Verify credential",
@@ -1171,7 +1219,19 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.activity) pm.collectionVariables.set(\"idActivity\", data.activity.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Update activity (professional)",
@@ -1426,7 +1486,19 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.resource) pm.collectionVariables.set(\"idResource\", data.resource.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Update resource (professional)",
@@ -1668,7 +1740,19 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (Array.isArray(data) && data.length) pm.collectionVariables.set(\"idMessage\", data[0].id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Mark as read",
@@ -1713,6 +1797,22 @@
           }
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const pad = (n) => String(n).padStart(2, \"0\");",
+          "const d = new Date(); d.setDate(d.getDate() + 7);",
+          "const future = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+          "const current = pm.collectionVariables.get(\"date\");",
+          "const today = new Date().toISOString().slice(0, 10);",
+          "if (!current || current <= today) pm.collectionVariables.set(\"date\", future);"
+        ]
+      }
     }
   ]
 }

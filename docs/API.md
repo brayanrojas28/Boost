@@ -15,7 +15,7 @@ A ready-to-import Postman collection is in [`docs/postman/`](postman/).
 | --- | --- | --- | --- |
 | GET | `/health` | — | API and database status |
 
-## Authentication
+## Authentication (RF1)
 
 | Method | Path | Auth | Body | Description |
 | --- | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ A ready-to-import Postman collection is in [`docs/postman/`](postman/).
 | GET | `/professionals?verified=true&profession=&q=` | — | Public directory (verified + pending; `verified=true` for verified only). |
 | GET | `/professionals/:id` | optional | Public profile by the professional's **user id**. |
 
-## Availability and sessions (RF1)
+## Availability and sessions (RF2)
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ A ready-to-import Postman collection is in [`docs/postman/`](postman/).
 | POST | `/sessions/:id/cancel` | client, professional (participant) | Frees the slot; the session is kept as `cancelled` with `cancelledBy`. |
 | POST | `/sessions/:id/complete` | professional (owner) | Only after the start time. |
 
-## Activity log (RF2)
+## Activity log
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
