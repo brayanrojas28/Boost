@@ -36,8 +36,12 @@ const updateProfile = async (idUser, data, conn = db) => {
   await conn.query(`UPDATE users SET ${sets} WHERE idUser = ?`, [...columns.map((col) => data[col]), idUser]);
 };
 
-const setResetToken = async (idUser, tokenHash, expiresAt) => {
-  await db.query("UPDATE users SET resetToken = ?, resetTokenExp = ? WHERE idUser = ?", [tokenHash, expiresAt, idUser]);
+// The token expires 60 minutes after being issued (computed with the database clock).
+const setResetToken = async (idUser, tokenHash) => {
+  await db.query(
+    "UPDATE users SET resetToken = ?, resetTokenExp = DATE_ADD(NOW(), INTERVAL 60 MINUTE) WHERE idUser = ?",
+    [tokenHash, idUser]
+  );
 };
 
 const findByValidResetToken = async (tokenHash) => {

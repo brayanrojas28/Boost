@@ -1,14 +1,23 @@
 const userRepo = require("../repositories/user.repository");
 const professionalRepo = require("../repositories/professional.repository");
+const logRepo = require("../repositories/log.repository");
 const userService = require("./user.service");
 const { withTransaction } = require("../utils/transaction");
 const { toPublicProfessional } = require("../utils/serializers");
 const { notFound } = require("../utils/AppError");
 
 // Step 2 of registration / profile edition for professionals.
+// Changing the profession or the license sends the credential back to "pending" review.
 const updateProfessionalProfile = async (idUser, data, uploadedFile) => {
   const current = await userRepo.findById(idUser);
   if (!current) throw notFound("Usuario no encontrado.");
+  const previous = await professionalRepo.findByUserId(idUser);
+
+  const credentialChanged =
+    !previous ||
+    previous.professionalLicense !== data.professionalLicense ||
+    previous.profession !== data.profession ||
+    previous.verificationStatus === "rejected";
 
   await withTransaction(async (conn) => {
     const fields = {
@@ -21,6 +30,20 @@ const updateProfessionalProfile = async (idUser, data, uploadedFile) => {
     if (uploadedFile) fields.profileImage = uploadedFile.filename;
     await userRepo.updateProfile(idUser, fields, conn);
     await professionalRepo.upsertProfile(idUser, data, conn);
+
+    if (credentialChanged) {
+      const saved = await professionalRepo.findByUserId(idUser, conn);
+      await professionalRepo.setVerification(saved.idProfessional, { status: "pending" }, conn);
+      await logRepo.add(
+        {
+          idProfessional: saved.idProfessional,
+          actorUserId: idUser,
+          action: "credential_submitted",
+          detail: { profession: data.profession, professionalLicense: data.professionalLicense },
+        },
+        conn
+      );
+    }
   });
 
   if (uploadedFile) userService.removeOldImage(current.profileImage);

@@ -10,6 +10,10 @@ const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
 const professionalRoutes = require("./routes/professional.routes");
 const schedulingRoutes = require("./routes/scheduling.routes");
+const adminRoutes = require("./routes/admin.routes");
+const activityRoutes = require("./routes/activity.routes");
+const resourceRoutes = require("./routes/resource.routes");
+const contactRoutes = require("./routes/contact.routes");
 
 const app = express();
 
@@ -49,6 +53,10 @@ app.use("/api/auth", authRoutes);
 app.use("/api", userRoutes);
 app.use("/api", professionalRoutes);
 app.use("/api", schedulingRoutes);
+app.use("/api", adminRoutes);
+app.use("/api", activityRoutes);
+app.use("/api", resourceRoutes);
+app.use("/api", contactRoutes);
 
 app.use("/api", notFoundHandler);
 app.use(errorHandler);
