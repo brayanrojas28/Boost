@@ -12,6 +12,7 @@ services:
       MYSQL_USER: ${DB_USER:-boost}
       MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD in .env}
+      TZ: ${TZ:-America/Bogota}
     volumes:
       - db_data:/var/lib/mysql
       # Executed only the first time the volume is created (alphabetical order).
@@ -33,6 +34,8 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
+      # Local time used for "no bookings in the past" and slot dates
+      TZ: ${TZ:-America/Bogota}
       PORT: 8080
       DB_HOST: db
       DB_PORT: 3306
@@ -52,7 +55,7 @@ services:
     volumes:
       - uploads:/app/uploads
     ports:
-      - "8080:8080"
+      - "${API_PUBLIC_PORT:-8080}:8080"
 
   frontend:
     build: ./frontend
@@ -60,7 +63,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "3000:80"
+      - "${WEB_PUBLIC_PORT:-3000}:80"
 
 volumes:
   db_data:
