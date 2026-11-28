@@ -6,6 +6,9 @@
 --   (or: cd backend && npm run db:init)
 -- =====================================================================
 
+-- Interpret this file as UTF-8 whatever the default charset of the mysql client is.
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS boostSoft CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE boostSoft;
 

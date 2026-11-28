@@ -7,6 +7,9 @@
 -- The script is idempotent: running it again does not duplicate data.
 -- =====================================================================
 
+-- Interpret this file as UTF-8 (accents and ñ) whatever the default charset of the mysql client is.
+SET NAMES utf8mb4;
+
 -- bcrypt hash of "Demo1234"
 SET @demo_hash = '$2b$10$KMrMpYa/mHxlp1G8hrhNWuTpc8YiKsABjNtxqHVCOiTtAmBv1nKP6';
 
