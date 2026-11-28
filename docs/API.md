@@ -1,13 +1,16 @@
 # API reference
 
-Base URL: `http://localhost:8080/api`. Bodies are JSON unless noted. Authenticated endpoints need
+Base URL: `http://localhost:3000/api` with Docker Compose (through nginx; the API is also published on
+`http://localhost:8088/api`) or `http://localhost:8080/api` when the API runs with `npm run dev`. Bodies are JSON unless noted. Authenticated endpoints need
 `Authorization: Bearer <token>` (obtained from `POST /auth/login` or `POST /auth/register`).
 
 Every error has the shape `{ "error": "<message in Spanish>" }` with a meaningful status code:
 `400` validation, `401` missing/invalid token or wrong credentials, `403` wrong role or not the owner,
 `404` not found, `409` conflict (duplicate user, slot already taken…), `429` rate limit.
 
-A ready-to-import Postman collection is in [`docs/postman/`](postman/).
+A ready-to-import Postman collection and environment are in [`docs/postman/`](postman/). The collection runs end to end
+(`npx newman run docs/postman/Boost.postman_collection.json -e docs/postman/Boost.postman_environment.json`): one token per
+role, ids captured automatically and assertions on every response.
 
 ## Health
 

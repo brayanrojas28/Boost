@@ -6,7 +6,7 @@ BOOST is a classic three-tier web application:
 flowchart LR
   Browser["React SPA<br/>(frontend/)"] -- "HTTPS · JSON · JWT Bearer" --> API["Express API<br/>(backend/)"]
   API -- "mysql2 pool" --> DB[("MySQL 8<br/>boostSoft")]
-  API -- "SMTP (optional)" --> Mail["Mail server"]
+  API -- "SMTP" --> Mail["Mail server<br/>(Mailpit in Docker)"]
   API -- "multer" --> Uploads[["uploads/ (profile images)"]]
 ```
 
