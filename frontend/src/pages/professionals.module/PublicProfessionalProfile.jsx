@@ -1,392 +1,198 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import "./PublicProfessionalProfile.css";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import useAuth from "../../hooks/useAuth";
+import useApi from "../../hooks/useApi";
+import { useToast } from "../../components/feedback/FeedbackProvider";
+import Avatar from "../../components/ui/Avatar";
+import Modal from "../../components/ui/Modal";
+import { VerificationBadge } from "../../components/ui/Badge";
+import { LoadingState, ErrorState } from "../../components/ui/States";
+import SlotPicker from "../../components/scheduling/SlotPicker";
+import { getProfessional } from "../../services/professionals.service";
+import { bookSession } from "../../services/scheduling.service";
+import { sendMessage } from "../../services/contact.service";
+import { formatDate, formatTime, professionLabel } from "../../utils/format";
 
-export default function PublicProfessionalProfile() {
-  const { id } = useParams();
-  const [professional, setProfessional] = useState(null);
-  const [loading, setLoading] = useState(true);
+function ContactModal({ professional, user, onClose }) {
+  const toast = useToast();
+  const [form, setForm] = useState({ name: user?.fullName || "", email: user?.email || "", subject: "", message: "" });
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const change = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
-  const [currentUser, setCurrentUser] = useState(null);
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const today = new Date();
-    const offset = today.getTimezoneOffset();
-    const localToday = new Date(today.getTime() - (offset * 60 * 1000));
-    return localToday.toISOString().split("T")[0];
-  });
-  const [appointments, setAppointments] = useState([]);
-  const [loadingAppointments, setLoadingAppointments] = useState(false);
-  const [bookingMessage, setBookingMessage] = useState({ type: "", text: "" });
-
-  const availableHours = [
-    "08:00", "09:00", "10:00", "11:00", "12:00", 
-    "13:00", "14:00", "15:00", "16:00", "17:00"
-  ];
-
-  useEffect(() => {
-    const rawUser = localStorage.getItem("user");
-    if (rawUser) {
-      try {
-        setCurrentUser(JSON.parse(rawUser));
-      } catch (err) {
-        console.error("Error al parsear currentUser:", err);
-      }
-    }
-  }, []);
-
-  const fetchProfessional = async () => {
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSending(true);
     try {
-      const res = await fetch(`http://localhost:8080/api/professionals/${id}`);
-      const data = await res.json();
-      
-      if (!res.ok) {
-        throw new Error(data.error || "Profesional no encontrado");
-      }
-      
-      setProfessional(data);
+      const res = await sendMessage({ ...form, professional: professional.id });
+      toast.success(res.message);
+      onClose();
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      setSending(false);
     }
   };
-
-  const fetchAppointments = async () => {
-    if (!id || !selectedDate) return;
-    setLoadingAppointments(true);
-    try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:8080/api/appointments?idProfessional=${id}&date=${selectedDate}`, {
-        headers: {
-          "Authorization": token || ""
-        }
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setAppointments(data);
-      } else {
-        console.error("Error al obtener citas:", data.error);
-      }
-    } catch (err) {
-      console.error("Error de conexión al obtener citas:", err);
-    } finally {
-      setLoadingAppointments(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchProfessional();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  useEffect(() => {
-    fetchAppointments();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, selectedDate]);
-
-  const handleContactProfessional = () => {
-    // Aquí podrías implementar una función de contacto
-    alert("Función de contacto próximamente disponible");
-  };
-
-  const handleBookSlot = async (time) => {
-    if (!currentUser) {
-      setBookingMessage({ type: "error", text: "Debes iniciar sesión para agendar una cita." });
-      return;
-    }
-    setBookingMessage({ type: "", text: "" });
-    try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("http://localhost:8080/api/appointments", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": token || ""
-        },
-        body: JSON.stringify({
-          idProfessional: id,
-          date: selectedDate,
-          time: time
-        })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setBookingMessage({ type: "success", text: "¡Cita reservada correctamente!" });
-        fetchAppointments(); // recargar citas
-      } else {
-        setBookingMessage({ type: "error", text: data.error || "Error al agendar la cita." });
-      }
-    } catch (err) {
-      setBookingMessage({ type: "error", text: "Error de conexión con el servidor." });
-    }
-  };
-
-  const handleCancelSlot = async (idAppointment) => {
-    if (!window.confirm("¿Estás seguro de que deseas cancelar esta cita?")) {
-      return;
-    }
-    setBookingMessage({ type: "", text: "" });
-    try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:8080/api/appointments/${idAppointment}`, {
-        method: "DELETE",
-        headers: {
-          "Authorization": token || ""
-        }
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setBookingMessage({ type: "success", text: "Cita cancelada con éxito." });
-        fetchAppointments(); // recargar citas
-      } else {
-        setBookingMessage({ type: "error", text: data.error || "Error al cancelar la cita." });
-      }
-    } catch (err) {
-      setBookingMessage({ type: "error", text: "Error de conexión con el servidor." });
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="public-profile">
-        <div className="profile-container">
-          <div className="loading-container">
-            <div className="spinner"></div>
-            <p>Cargando perfil del profesional...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="public-profile">
-        <div className="profile-container">
-          <div className="error-container">
-            <h2>Profesional no encontrado</h2>
-            <p>{error}</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!professional) {
-    return null;
-  }
 
   return (
-    <div className="public-profile">
-      <div className="profile-container" style={{ paddingTop: "1.5rem" }}>
-        <div className="profile-header">
-          <div className="profile-image-section">
-            {professional.profileImage ? (
-              <img 
-                src={`http://localhost:8080/uploads/${professional.profileImage}`} 
-                alt={`${professional.fullName} - Perfil`}
-                className="profile-avatar"
-              />
-            ) : (
-              <div className="profile-placeholder">
-                <span>👤</span>
-              </div>
-            )}
+    <Modal title={`Escribir a ${professional.fullName}`} onClose={onClose}>
+      <form className="ui-form" onSubmit={submit}>
+        {error && (
+          <div className="ui-alert ui-alert-error" role="alert">
+            {error}
           </div>
-
-          <div className="profile-info-section">
-            <h1>{professional.fullName}</h1>
-            <div className="profession-badge-large">
-              <span>{professional.profession}</span>
-            </div>
-            <div className="experience-badge">
-              <span>{professional.experience} años de experiencia</span>
-            </div>
+        )}
+        <div className="ui-form-row">
+          <div className="ui-field">
+            <label htmlFor="pc-name">Tu nombre</label>
+            <input id="pc-name" name="name" className="ui-input" value={form.name} onChange={change} required />
+          </div>
+          <div className="ui-field">
+            <label htmlFor="pc-email">Tu correo</label>
+            <input id="pc-email" name="email" type="email" className="ui-input" value={form.email} onChange={change} required />
           </div>
         </div>
-
-        <div className="profile-content">
-          <div className="profile-main">
-            <div className="info-card">
-              <h2>Información de Contacto</h2>
-              <div className="info-grid">
-                <div className="info-item">
-                  <span className="info-label">Ciudad:</span>
-                  <span className="info-value">{professional.city}</span>
-                </div>
-                <div className="info-item">
-                  <span className="info-label">Teléfono:</span>
-                  <span className="info-value">{professional.phoneNumber}</span>
-                </div>
-                {professional.address && (
-                  <div className="info-item full-width">
-                    <span className="info-label">Dirección:</span>
-                    <span className="info-value">{professional.address}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="info-card">
-              <h2>Información Profesional</h2>
-              <div className="info-grid">
-                <div className="info-item">
-                  <span className="info-label">Licencia:</span>
-                  <span className="info-value">{professional.professionalLicense}</span>
-                </div>
-                <div className="info-item">
-                  <span className="info-label">Edad:</span>
-                  <span className="info-value">
-                    {professional.birthDate ? 
-                      `${new Date().getFullYear() - new Date(professional.birthDate).getFullYear()} años` 
-                      : "No especificada"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {professional.bio && (
-              <div className="info-card full-width">
-                <h2>Biografía</h2>
-                <div className="bio-content">
-                  <p>{professional.bio}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Widget de Agendamiento de Citas */}
-            <div className="info-card full-width appointment-scheduler-card">
-              <h2>Agendar Cita</h2>
-              <p className="scheduler-intro">Selecciona un día y un horario disponible para agendar tu cita con este profesional.</p>
-              
-              <div className="scheduler-control">
-                <div className="date-picker-container">
-                  <label htmlFor="appt-date" className="date-picker-label">Fecha de la cita:</label>
-                  <input 
-                    type="date" 
-                    id="appt-date" 
-                    value={selectedDate} 
-                    onChange={(e) => {
-                      setSelectedDate(e.target.value);
-                      setBookingMessage({ type: "", text: "" });
-                    }} 
-                    min={(() => {
-                      const today = new Date();
-                      const offset = today.getTimezoneOffset();
-                      const localToday = new Date(today.getTime() - (offset * 60 * 1000));
-                      return localToday.toISOString().split("T")[0];
-                    })()}
-                    className="date-picker-input"
-                  />
-                </div>
-              </div>
-
-              {bookingMessage.text && (
-                <div className={`booking-message ${bookingMessage.type === "success" ? "msg-success" : "msg-error"}`}>
-                  {bookingMessage.text}
-                </div>
-              )}
-
-              {loadingAppointments ? (
-                <div className="scheduler-loading">
-                  <div className="spinner-small"></div>
-                  <p>Cargando horarios...</p>
-                </div>
-              ) : (
-                <div className="slots-grid">
-                  {availableHours.map((hour) => {
-                    const apt = appointments.find(a => a.time === hour);
-                    
-                    if (apt) {
-                      const isCurrentUserClient = currentUser && apt.idClient === currentUser.id;
-                      const isCurrentUserProfessional = currentUser && currentUser.id === parseInt(id);
-                      
-                      if (isCurrentUserClient) {
-                        return (
-                          <div key={hour} className="slot-item slot-user-booked">
-                            <span className="slot-time">{hour}</span>
-                            <span className="slot-status">Reservada por ti</span>
-                            <button onClick={() => handleCancelSlot(apt.idAppointment)} className="btn-cancel-appt">
-                              Cancelar
-                            </button>
-                          </div>
-                        );
-                      } else if (isCurrentUserProfessional) {
-                        return (
-                          <div key={hour} className="slot-item slot-professional-booked">
-                            <span className="slot-time">{hour}</span>
-                            <span className="slot-status-client">Reservado: {apt.clientName || "Cliente"}</span>
-                            <button onClick={() => handleCancelSlot(apt.idAppointment)} className="btn-cancel-appt-prof">
-                              Cancelar Cita
-                            </button>
-                          </div>
-                        );
-                      } else {
-                        return (
-                          <div key={hour} className="slot-item slot-booked">
-                            <span className="slot-time">{hour}</span>
-                            <span className="slot-status">No disponible</span>
-                          </div>
-                        );
-                      }
-                    } else {
-                      const isCurrentUserProfessional = currentUser && currentUser.id === parseInt(id);
-                      
-                      return (
-                        <div key={hour} className="slot-item slot-available">
-                          <span className="slot-time">{hour}</span>
-                          {isCurrentUserProfessional ? (
-                            <span className="slot-status-avail">Disponible</span>
-                          ) : (
-                            <button onClick={() => handleBookSlot(hour)} className="btn-book-slot-action">
-                              Reservar
-                            </button>
-                          )}
-                        </div>
-                      );
-                    }
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="skills-section">
-              {professional.languages && professional.languages.length > 0 && (
-                <div className="info-card">
-                  <h2>Idiomas</h2>
-                  <div className="skills-grid">
-                    {professional.languages.map((language, index) => (
-                      <span key={index} className="skill-tag language-tag">
-                        {language}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {professional.softSkills && professional.softSkills.length > 0 && (
-                <div className="info-card">
-                  <h2>Habilidades y Competencias</h2>
-                  <div className="skills-grid">
-                    {professional.softSkills.map((skill, index) => (
-                      <span key={index} className="skill-tag skill-tag">
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+        <div className="ui-field">
+          <label htmlFor="pc-subject">Asunto (opcional)</label>
+          <input id="pc-subject" name="subject" className="ui-input" value={form.subject} onChange={change} maxLength={150} />
         </div>
-
-        <div className="profile-actions">
-          <button onClick={handleContactProfessional} className="btn-contact">
-            Contactar Profesional
+        <div className="ui-field">
+          <label htmlFor="pc-msg">Mensaje</label>
+          <textarea id="pc-msg" name="message" className="ui-input" value={form.message} onChange={change} minLength={10} maxLength={2000} required />
+        </div>
+        <div className="ui-actions">
+          <button type="button" className="ui-btn ui-btn-ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="ui-btn ui-btn-primary" disabled={sending}>
+            {sending ? "Enviando..." : "Enviar mensaje"}
           </button>
         </div>
+      </form>
+    </Modal>
+  );
+}
+
+export default function PublicProfessionalProfile() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const pro = useApi(() => getProfessional(id), [id]);
+  const [slot, setSlot] = useState(null);
+  const [service, setService] = useState("");
+  const [booking, setBooking] = useState(false);
+  const [contacting, setContacting] = useState(false);
+  const [pickerKey, setPickerKey] = useState(0);
+
+  if (pro.loading) return <div className="ui-page"><LoadingState text="Cargando perfil..." /></div>;
+  if (pro.error) return <div className="ui-page"><ErrorState message={pro.error} onRetry={pro.reload} /></div>;
+  const p = pro.data;
+  if (!p) return null;
+
+  const isClient = user?.role === "client";
+  const isSelf = user?.id === p.id;
+  const canBook = p.isVerified;
+
+  const book = async () => {
+    setBooking(true);
+    try {
+      const res = await bookSession({ idAvailability: slot.id, service: service.trim() || undefined });
+      toast.success(res.message || "Cita agendada correctamente.");
+      navigate("/citas");
+    } catch (err) {
+      toast.error(err.message);
+      setSlot(null);
+      setPickerKey((k) => k + 1); // refresh slots: it may have been taken
+    } finally {
+      setBooking(false);
+    }
+  };
+
+  return (
+    <div className="ui-page">
+      <section className="ui-card profile-hero" aria-labelledby="pp-name">
+        <Avatar name={p.fullName} image={p.profileImage} size="lg" />
+        <div style={{ flex: 1, minWidth: 240 }}>
+          <h1 id="pp-name" style={{ margin: 0, color: "#030347" }}>
+            {p.fullName}
+          </h1>
+          <p className="meta-line" style={{ margin: "0.35rem 0" }}>
+            <span>{professionLabel(p.profession)}</span>
+            {p.city && <span>{p.city}</span>}
+            {p.experience != null && <span>{p.experience} años de experiencia</span>}
+          </p>
+          <VerificationBadge status={p.verificationStatus} />
+        </div>
+        {!isSelf && (
+          <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setContacting(true)}>
+            Enviar mensaje
+          </button>
+        )}
+      </section>
+
+      <div className="profile-columns" style={{ marginTop: "1.25rem" }}>
+        <section className="ui-card" aria-labelledby="pp-about">
+          <h2 id="pp-about">Sobre mí</h2>
+          <p style={{ color: "#475569", lineHeight: 1.6 }}>{p.bio || "Este profesional aún no ha agregado una descripción."}</p>
+          {p.languages?.length > 0 && (
+            <>
+              <h3 className="ui-label">Idiomas</h3>
+              <div>{p.languages.map((l) => <span key={l} className="tag">{l}</span>)}</div>
+            </>
+          )}
+          {p.softSkills?.length > 0 && (
+            <>
+              <h3 className="ui-label">Habilidades blandas</h3>
+              <div>{p.softSkills.map((s) => <span key={s} className="tag">{s}</span>)}</div>
+            </>
+          )}
+          <p style={{ marginBottom: 0 }}>
+            <Link to={`/recursos?professional=${p.id}`}>Ver recursos de {p.fullName.split(" ")[0]}</Link>
+          </p>
+        </section>
+
+        <section className="ui-card" aria-labelledby="pp-book">
+          <h2 id="pp-book">Agendar una sesión</h2>
+          {!canBook ? (
+            <div className="ui-alert ui-alert-info" role="status">
+              Este profesional todavía no ha sido verificado por BOOST, por eso aún no se pueden agendar citas con él.
+            </div>
+          ) : !user ? (
+            <div className="ui-alert ui-alert-info">
+              <Link to="/login" state={{ from: `/professional/public/${id}` }}>Inicia sesión</Link> o{" "}
+              <Link to="/register">crea una cuenta</Link> como cliente para agendar.
+            </div>
+          ) : !isClient ? (
+            <div className="ui-alert ui-alert-info" role="status">
+              Solo las cuentas de cliente pueden agendar citas.
+            </div>
+          ) : (
+            <>
+              <SlotPicker key={pickerKey} professionalId={p.id} selectedId={slot?.id} onSelect={setSlot} />
+              {slot && (
+                <div className="ui-form" style={{ marginTop: "1rem" }}>
+                  <div className="ui-alert ui-alert-info">
+                    Seleccionaste el {formatDate(slot.date)} de {formatTime(slot.startTime)} a {formatTime(slot.endTime)}.
+                  </div>
+                  <div className="ui-field">
+                    <label htmlFor="bk-service">¿Sobre qué quieres tratar? (opcional)</label>
+                    <input id="bk-service" className="ui-input" value={service} onChange={(e) => setService(e.target.value)} maxLength={150} />
+                  </div>
+                  <div className="ui-actions">
+                    <button type="button" className="ui-btn ui-btn-primary" onClick={book} disabled={booking}>
+                      {booking ? "Agendando..." : "Confirmar cita"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
       </div>
+
+      {contacting && <ContactModal professional={p} user={user} onClose={() => setContacting(false)} />}
     </div>
   );
 }

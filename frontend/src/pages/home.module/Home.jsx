@@ -7,10 +7,10 @@ export default function Home() {
   const navigate = useNavigate();
 
   const features = [
-    { icon: "🌍", title: "Acceso Global", desc: "Conéctate con profesionales desde cualquier lugar" },
+    { icon: "🌍", title: "Sesiones en línea", desc: "Conéctate con profesionales desde cualquier lugar" },
     { icon: "⏱️", title: "Flexibilidad de Horarios", desc: "Agenda sesiones que se adapten a tu vida" },
-    { icon: "🔒", title: "Privacidad Garantizada", desc: "Tu información está protegida y confidencial" },
-    { icon: "💬", title: "Disponibilidad 24/7", desc: "Soporte cuando lo necesites" },
+    { icon: "🔒", title: "Tus datos protegidos", desc: "Las contraseñas se guardan cifradas y tu información solo se usa dentro de la plataforma" },
+    { icon: "💬", title: "Mensajes directos", desc: "Escribe al profesional o al equipo de BOOST desde la plataforma" },
   ];
 
   const benefits = [
@@ -21,18 +21,18 @@ export default function Home() {
     },
     {
       icon: "🎯",
-      title: "Profesionales Certificados",
-      desc: "Acceso a expertos verificados en psicología, finanzas, educación y más. Todos con experiencia comprobada."
+      title: "Credenciales verificadas",
+      desc: "Solo los profesionales cuya credencial fue revisada por el equipo de BOOST pueden recibir citas y publicar recursos."
     },
     {
       icon: "📱",
-      title: "Tecnología Segura",
-      desc: "Plataforma cifrada y con estándares de seguridad internacionales. Tu privacidad es nuestra prioridad."
+      title: "Seguridad desde el diseño",
+      desc: "Autenticación con sesión segura, validación de datos y contraseñas cifradas."
     },
     {
       icon: "💡",
-      title: "Resultados Comprobados",
-      desc: "Miles de personas han transformado sus vidas. Metodologías basadas en investigación científica."
+      title: "Seguimiento con actividades",
+      desc: "Tu profesional puede asignarte actividades después de cada sesión para que avances entre citas."
     },
   ];
 
@@ -54,7 +54,7 @@ export default function Home() {
 
         <div className="hero-content">
           <h1>Transforma Tu Vida</h1>
-          <p>Conecta con profesionales certificados en un espacio seguro y confidencial</p>
+          <p>Conecta con profesionales verificados y agenda tus sesiones en línea</p>
         </div>
       </section>
 
@@ -110,24 +110,24 @@ export default function Home() {
       {/* IMPACTO / MÉTRICAS */}
       <section className="impact-section">
         <div className="section-container">
-          <h2>Tu Transformación Comienza Aquí</h2>
+          <h2>Así funciona BOOST</h2>
 
           <div className="impact-grid">
             <div className="impact-card">
-              <h3>500+</h3>
-              <p>Profesionales Certificados</p>
+              <h3>1</h3>
+              <p>Crea tu cuenta como cliente o profesional</p>
             </div>
             <div className="impact-card">
-              <h3>10K+</h3>
-              <p>Usuarios Satisfechos</p>
+              <h3>2</h3>
+              <p>Explora profesionales verificados</p>
             </div>
             <div className="impact-card">
-              <h3>4.9 ⭐</h3>
-              <p>Calificación Promedio</p>
+              <h3>3</h3>
+              <p>Reserva una sesión en el horario que prefieras</p>
             </div>
             <div className="impact-card">
-              <h3>24/7</h3>
-              <p>Disponibilidad Online</p>
+              <h3>4</h3>
+              <p>Recibe actividades de seguimiento y recursos</p>
             </div>
           </div>
         </div>

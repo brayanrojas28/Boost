@@ -1,492 +1,230 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import "./RegisterProfessional.css";
+import useAuth from "../../hooks/useAuth";
+import { useToast } from "../../components/feedback/FeedbackProvider";
+import ImagePicker from "../../components/forms/ImagePicker";
+import { saveProfessionalProfile } from "../../services/auth.service";
+import { CITIES, LANGUAGES, PROFESSIONS, SOFT_SKILLS, isAdult, localDateString } from "../../utils/format";
+import "../../components/forms/ProfileForm.css";
 
+const PHONE_RE = /^[0-9+()\s-]{7,20}$/;
+
+// Registration step 2 for professionals, and edition of the professional profile (?edit=true).
 export default function RegisterProfessional() {
-  const [user, setUser] = useState(null);
+  const { user, setUser } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const isEditMode = searchParams.get("edit") === "true";
 
   const [form, setForm] = useState({
-    phoneNumber: "",
-    city: "",
-    address: "",
-    birthDate: "",
-    bio: "",
-    profession: "",
-    experience: "",
-    languages: [],
-    softSkills: [],
-    professionalLicense: "",
-    profileImage: ""
+    phoneNumber: user.phoneNumber || "",
+    city: user.city || "",
+    address: user.address || "",
+    birthDate: user.birthDate || "",
+    bio: user.bio || "",
+    profession: user.profession || "",
+    experience: user.experience ?? "",
+    professionalLicense: user.professionalLicense || "",
+    languages: user.languages || [],
+    softSkills: user.softSkills || [],
   });
+  const [image, setImage] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [imagePreview, setImagePreview] = useState(null);
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const [message, setMessage] = useState("");
+  const toggle = (field, value) =>
+    setForm((prev) => ({
+      ...prev,
+      [field]: prev[field].includes(value) ? prev[field].filter((v) => v !== value) : [...prev[field], value],
+    }));
 
-  useEffect(() => {
-    const rawUser = localStorage.getItem("user");
-    console.log("Raw user from localStorage:", rawUser);
-    let storedUser = null;
-    try {
-      const validRawUser = rawUser && rawUser !== "undefined" ? rawUser : null;
-      if (!validRawUser && rawUser) {
-        localStorage.removeItem("user");
-      }
-      storedUser = validRawUser ? JSON.parse(validRawUser) : null;
-      console.log("Parsed user:", storedUser);
-    } catch (parseError) {
-      console.error("Invalid user in localStorage:", rawUser, parseError);
-      localStorage.removeItem("user");
-    }
-
-    if (storedUser) {
-      setUser(storedUser);
-      // Si hay datos en el usuario, prellenar el formulario con todos los datos guardados
-      setForm(prev => ({
-        ...prev,
-        phoneNumber: storedUser.phoneNumber || "",
-        city: storedUser.city || "",
-        address: storedUser.address || "",
-        birthDate: storedUser.birthDate || "",
-        bio: storedUser.bio || "",
-        profession: storedUser.profession || "",
-        experience: storedUser.experience || "",
-        languages: storedUser.languages || [],
-        softSkills: storedUser.softSkills || [],
-        professionalLicense: storedUser.professionalLicense || "",
-        profileImage: storedUser.profileImage || ""
-      }));
-    } else {
-      navigate("/login");
-    }
-  }, [navigate]);
-
-  const validateBirthYear = (birthDate) => {
-    const birth = new Date(birthDate);
-    const birthYear = birth.getFullYear();
-    return birthYear <= 2008;
-  };
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleCheckbox = (e, field) => {
-    const value = e.target.value;
-    setForm((prev) => {
-      const exists = prev[field].includes(value);
-      return {
-        ...prev,
-        [field]: exists
-          ? prev[field].filter((item) => item !== value)
-          : [...prev[field], value]
-      };
-    });
-  };
-
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setMessage("❌ La imagen no debe superar 5MB");
-        return;
-      }
-      
-      setSelectedImage(file);
-      setImagePreview(URL.createObjectURL(file));
-      setForm({ ...form, profileImage: file.name });
-    }
-  };
-
-  const removeImage = () => {
-    setSelectedImage(null);
-    setImagePreview(null);
-    setForm({ ...form, profileImage: "" });
+  const validate = () => {
+    if (!PHONE_RE.test(form.phoneNumber.trim())) return "El teléfono debe tener entre 7 y 20 dígitos.";
+    if (!form.city) return "Selecciona tu ciudad.";
+    if (!form.birthDate) return "La fecha de nacimiento es obligatoria.";
+    if (!isAdult(form.birthDate)) return "Debes ser mayor de edad (18 años o más) para registrarte.";
+    if (!form.profession) return "Selecciona tu profesión.";
+    if (form.experience === "" || Number(form.experience) < 0) return "Indica tus años de experiencia.";
+    if (form.professionalLicense.trim().length < 3) return "La tarjeta profesional o licencia es obligatoria.";
+    if (form.bio.trim().length < 20) return "El perfil profesional debe tener al menos 20 caracteres.";
+    return "";
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const validationError = validate();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    setError("");
     setLoading(true);
-
-    if (
-      !form.phoneNumber ||
-      !form.city ||
-      !form.birthDate ||
-      !form.bio ||
-      !form.profession ||
-      !form.professionalLicense
-    ) {
-      setMessage("❌ Faltan campos obligatorios");
-      setLoading(false);
-      return;
-    }
-
-    if (!validateBirthYear(form.birthDate)) {
-      setMessage("❌ Debes ser mayor de edad (18 años o más) para registrarte como profesional.");
-      setLoading(false);
-      return;
-    }
-
     try {
-      // Verificar que el usuario existe
-      console.log("Usuario en handleSubmit:", user);
-      console.log("user.id:", user.id);
-      
-      if (!user || !user.id) {
-        setMessage("❌ Error: Usuario no encontrado. Por favor inicia sesión nuevamente.");
-        setLoading(false);
-        return;
-      }
-
-      // Crear FormData para manejar la subida de imagen
-      const formData = new FormData();
-      formData.append('idUser', user.id);
-      formData.append('phoneNumber', form.phoneNumber);
-      formData.append('city', form.city);
-      formData.append('address', form.address);
-      formData.append('birthDate', form.birthDate);
-      formData.append('bio', form.bio);
-      formData.append('profession', form.profession);
-      formData.append('experience', form.experience);
-      formData.append('languages', JSON.stringify(form.languages));
-      formData.append('softSkills', JSON.stringify(form.softSkills));
-      formData.append('professionalLicense', form.professionalLicense);
-      
-      if (selectedImage) {
-        formData.append('profileImage', selectedImage);
-      }
-
-      const res = await fetch("http://localhost:8080/api/register/professional", {
-        method: "POST",
-        body: formData
-      });
-
-      const data = await res.json();
-      console.log("Respuesta del backend:", data);
-
-      if (!res.ok) throw new Error(data.error);
-
-      // Actualizar usuario en localStorage con datos completos y dataCompleted: true
-      const updatedUser = { 
-        ...user, 
-        phoneNumber: form.phoneNumber,
-        city: form.city,
-        address: form.address,
-        birthDate: form.birthDate,
-        bio: form.bio,
-        profession: form.profession,
-        experience: form.experience,
-        languages: form.languages,
-        softSkills: form.softSkills,
-        professionalLicense: form.professionalLicense,
-        profileImage: data.professional?.profileImage || (user ? user.profileImage || "" : ""),
-        dataCompleted: true 
-      };
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      console.log("Usuario actualizado en localStorage:", updatedUser);
-
-      setMessage("✅ Perfil profesional registrado correctamente");
-      setTimeout(() => {
-        navigate("/professional/dashboard");
-      }, 1500);
-
+      const data = new FormData();
+      ["phoneNumber", "city", "address", "birthDate", "bio", "profession", "professionalLicense"].forEach((key) =>
+        data.append(key, String(form[key]).trim())
+      );
+      data.append("experience", String(form.experience));
+      data.append("languages", JSON.stringify(form.languages));
+      data.append("softSkills", JSON.stringify(form.softSkills));
+      if (image) data.append("profileImage", image);
+      const result = await saveProfessionalProfile(data);
+      setUser(result.user);
+      toast.success(result.message);
+      navigate(isEditMode ? "/professional/profile" : "/professional/dashboard");
     } catch (err) {
-      setMessage("❌ Error: " + err.message);
+      setError(err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  if (!user) return <div style={{ textAlign: "center", padding: "2rem" }}>Cargando...</div>;
-
   return (
-    <div className={`page ${isEditMode ? "edit-mode-page" : ""}`}>
-      <div className="container">
-        {/* SIDEBAR (Oculto en modo edición) */}
+    <div className="profile-form-page">
+      <div className={`profile-form-layout ${isEditMode ? "is-edit" : ""}`}>
         {!isEditMode && (
-          <div className="sidebar">
-            <h2>Datos Profesionales</h2>
-            <p>{user ? user.fullName || "Usuario" : "Usuario"}</p>
-            <p style={{ fontSize: "0.85rem", color: "#999" }}>{user ? user.email : ""}</p>
-
-            <div className="info-box">
-              <p>
-                Completa tu información profesional para ofrecer servicios en BOOST
-              </p>
-            </div>
-
-            <div style={{ marginTop: "1.5rem", paddingTop: "1.5rem", borderTop: "1px solid #d0d0d0" }}>
-              <p style={{ fontSize: "0.85rem", color: "#999" }}>Tus servicios:</p>
-              <p style={{ fontSize: "0.95rem", marginTop: "0.5rem" }}>Psicología, Terapias, Asesoría Financiera, Tutoría Laboral, Tutoría Educativa</p>
-            </div>
-          </div>
+          <aside className="profile-form-aside">
+            <h2>Datos profesionales</h2>
+            <p>
+              <strong>{user.fullName}</strong>
+            </p>
+            <p>{user.email}</p>
+            <span className="profile-form-step">
+              Paso 2 de 2 · Un administrador revisará tu credencial antes de que los clientes puedan reservar contigo.
+            </span>
+          </aside>
         )}
 
-        {/* FORMULARIO */}
-        <div className="card">
-          <h2>{isEditMode ? "Editar Perfil Profesional" : "Información Profesional"}</h2>
+        <section className="ui-card profile-form-card">
+          <h1>{isEditMode ? "Editar perfil profesional" : "Información profesional"}</h1>
 
-          <form onSubmit={handleSubmit}>
-            {/* Imagen de Perfil */}
-            <fieldset style={{ border: "none", padding: "0", marginBottom: "1.5rem" }}>
-              <legend style={{ color: "#030347", fontWeight: "600", marginBottom: "1rem", fontSize: "0.95rem", textTransform: "uppercase" }}>
-                Foto de Perfil
-              </legend>
-              
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem" }}>
-                {imagePreview || (user && user.profileImage) ? (
-                  <div style={{ position: "relative", width: "150px", height: "150px" }}>
-                    <img 
-                      src={imagePreview || (user ? `http://localhost:8080/uploads/${user.profileImage}` : "")} 
-                      alt="Perfil" 
-                      style={{ 
-                        width: "150px", 
-                        height: "150px", 
-                        borderRadius: "50%", 
-                        objectFit: "cover", 
-                        border: "4px solid #030347" 
-                      }} 
-                    />
-                    <button
-                      type="button"
-                      onClick={removeImage}
-                      style={{
-                        position: "absolute",
-                        top: "-5px",
-                        right: "-5px",
-                        background: "#dc2626",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "30px",
-                        height: "30px",
-                        cursor: "pointer",
-                        fontSize: "16px"
-                      }}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{
-                    width: "150px",
-                    height: "150px",
-                    borderRadius: "50%",
-                    border: "2px dashed #030347",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: "#f8fafc"
-                  }}>
-                    <span style={{ fontSize: "48px", color: "#030347" }}>👤</span>
-                  </div>
-                )}
-                
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  disabled={loading}
-                  style={{ display: "none" }}
-                  id="profileImage"
-                />
-                
-                <button
-                  type="button"
-                  onClick={() => document.getElementById('profileImage').click()}
-                  disabled={loading}
-                  style={{
-                    padding: "0.5rem 1rem",
-                    background: "#030347",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "8px",
-                    cursor: "pointer",
-                    fontSize: "0.9rem"
-                  }}
-                >
-                  {imagePreview || (user && user.profileImage) ? "Cambiar Foto" : "Subir Foto"}
-                </button>
+          {error && (
+            <div className="ui-alert ui-alert-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="ui-form" noValidate>
+            <fieldset>
+              <legend>Foto de perfil (opcional)</legend>
+              <ImagePicker currentImage={user.profileImage} file={image} onChange={setImage} onError={setError} disabled={loading} />
+            </fieldset>
+
+            <fieldset>
+              <legend>Datos de contacto</legend>
+              <div className="ui-form-row">
+                <div className="ui-field">
+                  <label htmlFor="phoneNumber">Teléfono *</label>
+                  <input id="phoneNumber" name="phoneNumber" type="tel" autoComplete="tel" className="ui-input" value={form.phoneNumber} onChange={handleChange} required disabled={loading} />
+                </div>
+                <div className="ui-field">
+                  <label htmlFor="city">Ciudad *</label>
+                  <select id="city" name="city" className="ui-input" value={form.city} onChange={handleChange} required disabled={loading}>
+                    <option value="">Selecciona tu ciudad</option>
+                    {CITIES.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </fieldset>
-            {/* Información de Contacto */}
-            <fieldset style={{ border: "none", padding: "0" }}>
-              <legend style={{ color: "#030347", fontWeight: "600", marginBottom: "1rem", fontSize: "0.95rem", textTransform: "uppercase" }}>
-                Datos de Contacto
-              </legend>
-
-              <input
-                type="tel"
-                name="phoneNumber"
-                placeholder="Teléfono *"
-                value={form.phoneNumber}
-                onChange={handleChange}
-                disabled={loading}
-                required
-              />
-
-              <select
-                name="city"
-                value={form.city}
-                onChange={handleChange}
-                disabled={loading}
-                required
-              >
-                <option value="">Selecciona Ciudad *</option>
-                <option value="Medellín">Medellín</option>
-                <option value="Bogotá">Bogotá</option>
-                <option value="Cali">Cali</option>
-              </select>
-
-              <input
-                type="text"
-                name="address"
-                placeholder="Dirección (opcional)"
-                value={form.address}
-                onChange={handleChange}
-                disabled={loading}
-              />
-
-              <legend style={{ color: "#030347", fontWeight: "400", marginBottom: "0rem", fontSize: "0.80rem", marginTop: "0.95rem" }}>
-                Fecha de Nacimiento *
-              </legend>
-              <input
-                type="date"
-                name="birthDate"
-                value={form.birthDate}
-                onChange={handleChange}
-                disabled={loading}
-                required
-                style={{ marginTop: "0.5rem" }}
-              />
-            </fieldset>
-
-            {/* Información Profesional */}
-            <fieldset style={{ border: "none", padding: "0", marginTop: "1.5rem" }}>
-              <legend style={{ color: "#030347", fontWeight: "600", marginBottom: "1rem", fontSize: "0.95rem", textTransform: "uppercase" }}>
-                Experiencia Profesional
-              </legend>
-
-              <select
-                name="profession"
-                value={form.profession}
-                onChange={handleChange}
-                disabled={loading}
-                required
-              >
-                <option value="">Selecciona tu Profesión *</option>
-                <option value="psicología">Psicólogo/a</option>
-                <option value="finanzas">Asesor/a Financiero</option>
-                <option value="educativo">Tutor/a Educativo</option>
-                <option value="laboral">Asesor/a Laboral</option>
-                <option value="coach">Coach de Vida</option>
-              </select>
-
-              <input
-                type="number"
-                name="experience"
-                placeholder="Años de experiencia *"
-                value={form.experience}
-                onChange={handleChange}
-                disabled={loading}
-                required
-                min="0"
-              />
-
-              <input
-                type="text"
-                name="professionalLicense"
-                placeholder="Tarjeta Profesional *"
-                value={form.professionalLicense}
-                onChange={handleChange}
-                disabled={loading}
-                required
-              />
-
-              <textarea
-                name="bio"
-                placeholder="Perfil profesional *  (Cuéntanos sobre ti, tu experiencia y especialidades)"
-                value={form.bio}
-                onChange={handleChange}
-                disabled={loading}
-                required
-              />
-            </fieldset>
-
-            {/* Idiomas */}
-            <fieldset style={{ border: "none", padding: "0", marginBottom: "1.5rem", borderTop: "1px solid #d0d0d0", paddingTop: "1.5rem" }}>
-              <legend style={{ color: "#030347", fontWeight: "600", marginBottom: "1rem", fontSize: "0.95rem", textTransform: "uppercase" }}>Idiomas (Opcional)</legend>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "1rem" }}>
-                {["Español", "Inglés", "Portugués", "Francés"].map((lang) => (
-                  <label key={lang} style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }}>
-                    <input 
-                      type="checkbox" 
-                      value={lang}
-                      checked={form.languages.includes(lang)}
-                      onChange={(e) => handleCheckbox(e, "languages")}
-                      disabled={loading}
-                    />
-                    <span>{lang}</span>
-                  </label>
-                ))}
+              <div className="ui-form-row">
+                <div className="ui-field">
+                  <label htmlFor="birthDate">Fecha de nacimiento *</label>
+                  <input id="birthDate" name="birthDate" type="date" className="ui-input" max={localDateString(-18 * 365)} value={form.birthDate} onChange={handleChange} required disabled={loading} />
+                </div>
+                <div className="ui-field">
+                  <label htmlFor="address">Dirección (opcional)</label>
+                  <input id="address" name="address" autoComplete="street-address" className="ui-input" value={form.address} onChange={handleChange} disabled={loading} />
+                </div>
               </div>
             </fieldset>
 
-            {/* Habilidades */}
-            <fieldset style={{ border: "none", padding: "0", marginBottom: "1.5rem", borderTop: "1px solid #d0d0d0", paddingTop: "1.5rem" }}>
-              <legend style={{ color: "#030347", fontWeight: "600", marginBottom: "1rem", fontSize: "0.95rem", textTransform: "uppercase" }}>Habilidades y Competencias (Opcional)</legend>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "1rem" }}>
-                {["Comunicación", "Empatía", "Paciencia", "Liderazgo", "Flexibilidad", "Creatividad"].map((skill) => (
-                  <label key={skill} style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }}>
-                    <input 
-                      type="checkbox" 
-                      value={skill}
-                      checked={form.softSkills.includes(skill)}
-                      onChange={(e) => handleCheckbox(e, "softSkills")}
-                      disabled={loading}
-                    />
-                    <span>{skill}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <button type="submit" disabled={loading}>
-              {loading ? (
-                <>
-                  <span style={{
-                    display: "inline-block",
-                    width: "14px",
-                    height: "14px",
-                    border: "2px solid rgba(242, 242, 242, 0.3)",
-                    borderTopColor: "#F2F2F2",
-                    borderRadius: "50%",
-                    animation: "spin 0.8s linear infinite"
-                  }}></span>
-                  Guardando...
-                </>
-              ) : (
-                "✓ Guardar Perfil Profesional"
+            <fieldset>
+              <legend>Credencial y experiencia</legend>
+              {isEditMode && (
+                <p className="ui-hint">
+                  Si cambias la profesión, la licencia o la experiencia, tu perfil volverá a revisión del administrador.
+                </p>
               )}
-            </button>
+              <div className="ui-form-row">
+                <div className="ui-field">
+                  <label htmlFor="profession">Profesión *</label>
+                  <select id="profession" name="profession" className="ui-input" value={form.profession} onChange={handleChange} required disabled={loading}>
+                    <option value="">Selecciona tu profesión</option>
+                    {PROFESSIONS.map((p) => (
+                      <option key={p.value} value={p.value}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="ui-field">
+                  <label htmlFor="experience">Años de experiencia *</label>
+                  <input id="experience" name="experience" type="number" min="0" max="60" className="ui-input" value={form.experience} onChange={handleChange} required disabled={loading} />
+                </div>
+              </div>
+              <div className="ui-field">
+                <label htmlFor="professionalLicense">Tarjeta profesional o licencia *</label>
+                <input id="professionalLicense" name="professionalLicense" className="ui-input" value={form.professionalLicense} onChange={handleChange} required disabled={loading} maxLength={60} />
+              </div>
+              <div className="ui-field">
+                <label htmlFor="bio">Perfil profesional *</label>
+                <textarea
+                  id="bio"
+                  name="bio"
+                  className="ui-input"
+                  placeholder="Cuéntanos sobre ti, tu experiencia y tus especialidades (mínimo 20 caracteres)"
+                  value={form.bio}
+                  onChange={handleChange}
+                  required
+                  disabled={loading}
+                  maxLength={2000}
+                />
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Idiomas (opcional)</legend>
+              <div className="profile-form-checks">
+                {LANGUAGES.map((lang) => (
+                  <label key={lang}>
+                    <input type="checkbox" checked={form.languages.includes(lang)} onChange={() => toggle("languages", lang)} disabled={loading} />
+                    {lang}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Habilidades (opcional)</legend>
+              <div className="profile-form-checks">
+                {SOFT_SKILLS.map((skill) => (
+                  <label key={skill}>
+                    <input type="checkbox" checked={form.softSkills.includes(skill)} onChange={() => toggle("softSkills", skill)} disabled={loading} />
+                    {skill}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="ui-actions">
+              <button type="submit" className="ui-btn ui-btn-primary" disabled={loading}>
+                {loading ? "Guardando..." : isEditMode ? "Guardar cambios" : "Completar registro"}
+              </button>
+              {isEditMode && (
+                <button type="button" className="ui-btn ui-btn-ghost" onClick={() => navigate("/professional/profile")} disabled={loading}>
+                  Cancelar
+                </button>
+              )}
+            </div>
           </form>
-
-          {message && <p className="message">{message}</p>}
-        </div>
+        </section>
       </div>
-
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
     </div>
   );
 }

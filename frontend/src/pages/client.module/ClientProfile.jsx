@@ -1,41 +1,24 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth";
+import { formatShortDate } from "../../utils/format";
 import "./ClientProfile.css";
 
 export default function ClientProfile() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
 
+  // Refresh from the API so the page never shows stale data.
   useEffect(() => {
-    const rawUser = localStorage.getItem("user");
-    let storedUser = null;
+    refreshUser()
+      .catch(() => {})
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    try {
-      const validRawUser = rawUser && rawUser !== "undefined" ? rawUser : null;
-      if (!validRawUser && rawUser) {
-        localStorage.removeItem("user");
-      }
-      storedUser = validRawUser ? JSON.parse(validRawUser) : null;
-    } catch (parseError) {
-      console.error("Invalid user in localStorage:", rawUser, parseError);
-      localStorage.removeItem("user");
-    }
-
-    if (storedUser) {
-      setUser(storedUser);
-    } else {
-      navigate("/login");
-    }
-    setLoading(false);
-  }, [navigate]);
-
-  if (loading) {
-    return <div className="profile-loading">Cargando perfil...</div>;
-  }
-
-  if (!user) {
-    return <div className="profile-error">No se pudo cargar el perfil</div>;
+  if (loading && !user) {
+    return <div className="profile-loading" role="status">Cargando perfil...</div>;
   }
 
   return (
@@ -68,7 +51,7 @@ export default function ClientProfile() {
               </div>
               <div className="profile-item">
                 <span className="profile-label">Fecha de Nacimiento:</span>
-                <span className="profile-value">{user.birthDate || "No especificada"}</span>
+                <span className="profile-value">{user.birthDate ? formatShortDate(user.birthDate) : "No especificada"}</span>
               </div>
               {user.address && (
                 <div className="profile-item full-width">

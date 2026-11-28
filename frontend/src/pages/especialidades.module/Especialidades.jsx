@@ -69,11 +69,11 @@ export default function Especialidades() {
       {/* ─── HERO ─── */}
       <section className="especialidades-hero">
         <h1>Nuestras Especialidades</h1>
-        <p className="hero-subtitle">Expertos en diferentes áreas para tu bienestar integral</p>
+        <p className="hero-subtitle">Profesionales de distintas áreas para tu bienestar y desarrollo</p>
         <p className="hero-description">
-          Contamos con profesionales especializados en diferentes áreas para brindarte el apoyo 
+          En BOOST encontrarás profesionales especializados en diferentes áreas para brindarte el apoyo 
           que necesitas. Cada especialidad está diseñada para ayudarte a alcanzar tus metas 
-          personales y profesionales con la guía de expertos certificados.
+          personales y profesionales con la guía de profesionales verificados.
         </p>
       </section>
 
