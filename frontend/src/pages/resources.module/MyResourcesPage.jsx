@@ -97,7 +97,7 @@ export default function MyResourcesPage() {
   const verified = user.verificationStatus === "verified";
 
   const remove = async (r) => {
-    const ok = await confirm({ title: "Eliminar recurso", message: `¿Eliminar «${r.title}»? Los clientes que ya lo obtuvieron perderán el acceso.`, confirmText: "Eliminar", danger: true });
+    const ok = await confirm({ title: "Eliminar recurso", message: `¿Eliminar «${r.title}»? Si algún cliente ya lo obtuvo no se podrá eliminar; en ese caso puedes editarlo.`, confirmText: "Eliminar", danger: true });
     if (!ok) return;
     try {
       await deleteResource(r.id);

@@ -85,7 +85,7 @@ A ready-to-import Postman collection is in [`docs/postman/`](postman/).
 | GET | `/resources/acquired` | client | My library (with `url`). |
 | POST | `/resources` | professional (verified) | `title`, `description`, `url` (http/https), `category`, `price` (COP, 0 = free). |
 | PUT | `/resources/:id` | professional (owner) | Same body as create. |
-| DELETE | `/resources/:id` | professional (owner) | |
+| DELETE | `/resources/:id` | professional (owner) | Deletes a resource; `409` if any client already obtained it (it can still be edited). |
 | POST | `/resources/:id/acquire` | client | Free resources only. |
 | POST | `/payments/checkout` | client | `idResource`. **Demo mode**: no card data is requested or stored; returns an approved payment with `mode: "demo"`. |
 | GET | `/payments/me` | client | My simulated payments. |

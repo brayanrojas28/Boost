@@ -287,6 +287,20 @@ describe("Marketplace de recursos digitales", () => {
     expect(resourceRepo.remove).not.toHaveBeenCalled();
   });
 
+  test("no se puede borrar un recurso que ya adquirieron clientes (409); sin adquisiciones sí", async () => {
+    resourceRepo.findById.mockResolvedValue(resourceRow());
+    resourceRepo.countAcquisitions.mockResolvedValueOnce(2).mockResolvedValueOnce(0);
+
+    const blocked = await request(app).delete("/api/resources/3").set(professional());
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error).toMatch(/ya fue adquirido/);
+    expect(resourceRepo.remove).not.toHaveBeenCalled();
+
+    const ok = await request(app).delete("/api/resources/3").set(professional());
+    expect(ok.status).toBe(200);
+    expect(resourceRepo.remove).toHaveBeenCalledWith(3);
+  });
+
   test("obtener un recurso gratuito crea la adquisición; uno con costo exige el pago", async () => {
     resourceRepo.findById.mockResolvedValueOnce(resourceRow({ price: "0.00" }));
     resourceRepo.findById.mockResolvedValue(resourceRow({ price: "0.00" }));

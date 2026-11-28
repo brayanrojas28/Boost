@@ -68,6 +68,12 @@ const update = async (idResource, { title, description, url, category, price }) 
   );
 };
 
+// Number of clients that obtained the resource (free or paid).
+const countAcquisitions = async (idResource) => {
+  const [rows] = await db.query("SELECT COUNT(*) AS total FROM resource_acquisition WHERE idResource = ?", [idResource]);
+  return Number(rows[0].total);
+};
+
 const remove = async (idResource) => {
   await db.query("DELETE FROM digitalresource WHERE idResource = ?", [idResource]);
 };
@@ -96,6 +102,7 @@ module.exports = {
   create,
   update,
   remove,
+  countAcquisitions,
   findAcquisition,
   createAcquisition,
 };
