@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
 import { homeForRole } from "../../context/AuthContext";
@@ -35,11 +35,39 @@ const ROLE_LABEL = { client: "Cliente", professional: "Profesional", admin: "Adm
 export default function DashboardNavbar() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const confirm = useConfirm();
+  const headerRef = useRef(null);
 
-  useEffect(() => setOpen(false), [location]);
+  useEffect(() => {
+    setOpen(false);
+    setMenuOpen(false);
+  }, [location]);
+
+  // Close the menus with Escape or when clicking outside the navbar.
+  useEffect(() => {
+    if (!open && !menuOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    const onClick = (e) => {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [open, menuOpen]);
 
   if (!user) return null;
 
@@ -60,13 +88,27 @@ export default function DashboardNavbar() {
   };
 
   return (
-    <header className="dashboard-navbar-shared">
+    <header className="dashboard-navbar-shared" ref={headerRef}>
       <div className="db-nav-container">
         <NavLink to={homeForRole(user.role)} className="db-nav-brand" aria-label="Ir al inicio">
           <span className="brand-text">BOOST</span>
         </NavLink>
 
-        <nav className="db-nav-links" aria-label="Navegación principal">
+        <button
+          type="button"
+          className="db-nav-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="db-nav-links"
+          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+          onClick={() => {
+            setMenuOpen((v) => !v);
+            setOpen(false);
+          }}
+        >
+          <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span> Menú
+        </button>
+
+        <nav id="db-nav-links" className={`db-nav-links ${menuOpen ? "is-open" : ""}`} aria-label="Navegación principal">
           {links.map((link) => (
             <NavLink key={link.to} to={link.to} className={({ isActive }) => `db-nav-link ${isActive ? "active" : ""}`}>
               {link.label}
@@ -80,7 +122,10 @@ export default function DashboardNavbar() {
             className="db-nav-user"
             aria-haspopup="menu"
             aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => {
+              setOpen((v) => !v);
+              setMenuOpen(false);
+            }}
           >
             <span className="db-user-details">
               <span className="db-user-name">{user.fullName}</span>

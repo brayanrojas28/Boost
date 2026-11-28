@@ -215,7 +215,30 @@
 }
 
 /* Responsive */
-@media (max-width: 768px) {
+/* Mobile menu toggle (hidden on wide screens) */
+.db-nav-toggle {
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  margin-right: 0.75rem;
+  padding: 0.45rem 0.8rem;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.db-nav-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
   .db-nav-container {
     padding: 0 1rem;
   }
@@ -224,7 +247,36 @@
     display: none;
   }
 
-  .db-nav-links {
-    margin-left: 1rem;
+  .db-nav-toggle {
+    display: inline-flex;
+  }
+
+  /* Links become a drop-down panel under the bar */
+  .dashboard-navbar-shared .db-nav-links {
+    display: none;
+    position: absolute;
+    top: 60px;
+    left: 0;
+    right: 0;
+    height: auto;
+    margin: 0;
+    padding: 0.5rem 1rem 1rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    background: #030347;
+    box-shadow: 0 12px 24px rgba(3, 3, 71, 0.3);
+    overflow: visible;
+  }
+
+  .dashboard-navbar-shared .db-nav-links.is-open {
+    display: flex;
+  }
+
+  .dashboard-navbar-shared .db-nav-link {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.95rem;
   }
 }
