@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 test("un cliente elige un horario libre y agenda la cita", async () => {
-  useAuth.mockReturnValue({ user: { id: 1, role: "client", fullName: "Marta" } });
+  useAuth.mockReturnValue({ user: { id: 1, role: "client", fullName: "Camila" } });
   bookSession.mockResolvedValue({ message: "Cita agendada correctamente." });
   renderProfile();
 

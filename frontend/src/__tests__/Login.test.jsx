@@ -33,13 +33,13 @@ test("valida los campos obligatorios en español", async () => {
 });
 
 test("inicia sesión y lleva al panel del rol", async () => {
-  const user = { id: 1, role: "client", fullName: "Marta", dataCompleted: true };
+  const user = { id: 1, role: "client", fullName: "Camila", dataCompleted: true };
   login.mockResolvedValue({ token: "t", user });
   renderLogin();
-  userEvent.type(screen.getByLabelText("Número de documento"), "1000000004");
+  userEvent.type(screen.getByLabelText("Número de documento"), "1000000005");
   userEvent.type(screen.getByLabelText("Contraseña"), "Demo1234");
   userEvent.click(screen.getByRole("button", { name: /iniciar sesión/i }));
-  await waitFor(() => expect(login).toHaveBeenCalledWith({ userName: "1000000004", password: "Demo1234" }));
+  await waitFor(() => expect(login).toHaveBeenCalledWith({ userName: "1000000005", password: "Demo1234" }));
   expect(startSession).toHaveBeenCalledWith({ token: "t", user });
   expect(await screen.findByText("Panel del cliente")).toBeInTheDocument();
 });

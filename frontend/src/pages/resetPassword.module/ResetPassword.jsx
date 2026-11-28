@@ -50,7 +50,7 @@ export default function ResetPassword() {
     <main className="centered-page">
       <div className="ui-card centered-card">
         <h1>Nueva contraseña</h1>
-        <p>Elige una contraseña de al menos 8 caracteres, con letras y números.</p>
+        <p>Elige una contraseña de al menos 8 caracteres.</p>
         {error && (
           <div className="ui-alert ui-alert-error" role="alert">
             {error}

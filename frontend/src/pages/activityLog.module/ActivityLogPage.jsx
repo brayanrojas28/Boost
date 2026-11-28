@@ -15,19 +15,21 @@ const ACTIONS = {
 };
 
 const when = (info) => (info?.date ? `${formatDate(info.date, { day: "numeric", month: "long" })} a las ${formatTime(info.startTime)}` : "");
+// " del 3 de diciembre a las 10:00" or "" when the entry has no date.
+const onDate = (info) => (info?.date ? ` del ${when(info)}` : "");
 
 function describe(entry) {
   const d = entry.detail || {};
   const actor = entry.actor?.fullName || "Alguien";
   switch (entry.action) {
     case "booked":
-      return `${d.clientName || actor} reservó una sesión${d.service ? ` (${d.service})` : ""} para el ${when(d)}.`;
+      return `${d.clientName || actor} reservó una sesión${d.service ? ` (${d.service})` : ""}${d.date ? ` para el ${when(d)}` : ""}.`;
     case "rescheduled":
-      return `${actor} movió la cita del ${when(d.from)} al ${when(d.to)}.`;
+      return `${actor} movió la cita${onDate(d.from)}${d.to?.date ? ` al ${when(d.to)}` : ""}.`;
     case "cancelled":
-      return `La cita del ${when(d)} fue cancelada por ${CANCELLED_BY[d.cancelledBy] || actor}.`;
+      return `La cita${onDate(d)} fue cancelada por ${CANCELLED_BY[d.cancelledBy] || actor}.`;
     case "completed":
-      return `La sesión del ${when(d)} se marcó como realizada.`;
+      return `La sesión${onDate(d)}${d.service ? ` (${d.service})` : ""} se marcó como realizada.`;
     case "credential_submitted":
       return `Se envió la credencial ${d.professionalLicense || ""} para revisión.`;
     case "credential_verified":

@@ -1,229 +1,154 @@
-# 🚀 BOOST LAB SOFTWARE
+# BOOST
 
-## 📌 Descripción
-BOOST LAB SOFTWARE es una aplicación web fullstack que integra un backend en Node.js y un frontend en React.
+**BOOST** is a web platform that connects people with professionals in psychology, finance, education, coaching and career guidance. Clients find a **verified** professional, book a session in a free time slot and receive follow-up activities and digital resources. Professionals manage their agenda, see who booked or cancelled and when, and publish resources in a small marketplace.
 
-El proyecto está estructurado bajo buenas prácticas de desarrollo:
-- Backend con arquitectura por capas (controllers, services, repositories)
-- Frontend modular por páginas (cada módulo contiene vista, estilos y lógica)
+> The user interface and API messages are in **Spanish** (the product targets Colombia). The code and engineering docs are in English.
 
----
+![CI](https://github.com/brayanrojas28/Boost/actions/workflows/ci.yml/badge.svg)
 
-## 🏗️ Arquitectura del proyecto
+## Features
 
-### 🔙 Backend (Node.js)
+| Area | What it does |
+| --- | --- |
+| Accounts | Two-step registration (account → profile with photo), login with document number + password (JWT), password recovery by e-mail, roles: client, professional, admin |
+| Credential verification | Professionals start as *pending*; an admin verifies or rejects the credential (with a reason). Only verified professionals can be booked or publish resources |
+| Scheduling (RF1) | Professionals publish availability split into 30/45/60/90-minute slots, block or delete them. Clients book, reschedule or cancel; professionals mark sessions as completed. Double booking is prevented at database level |
+| Activity log (RF2) | Every booking, reschedule, cancellation and completion is recorded: who did it, when, and the details |
+| Activities | Professionals assign follow-up tasks to their clients; clients mark them as done |
+| Marketplace | Free or paid digital resources; links are only revealed to buyers. **Checkout is simulated (demo mode)** — no card data is requested or stored |
+| Contact | Contact form for the team and private messages to a professional, with an inbox for professionals and admins |
 
-Estructura por capas:
+## Tech stack
 
-- **controllers** → Manejo de peticiones HTTP  
-- **services** → Lógica de negocio  
-- **repositories** → Acceso a datos  
-- **routes** → Endpoints de la API  
-- **middlewares** → Autenticación y validaciones  
-- **config** → Configuración (DB, variables, etc.)
+- **Frontend:** React 19, React Router 7, Create React App, React Testing Library
+- **Backend:** Node.js, Express 5, mysql2, zod, JSON Web Tokens, bcrypt, helmet, express-rate-limit, multer, nodemailer
+- **Database:** MySQL 8
+- **Tooling:** Jest + Supertest, Docker Compose (MySQL + API + nginx), GitHub Actions
 
----
+## Screenshots
 
-### 🎨 Frontend (React)
+Screenshots will be stored in [`docs/screenshots/`](docs/screenshots/) (pending).
 
-Arquitectura modular por páginas:
-
-Cada módulo contiene:
-- Componente (`.jsx`)
-- Estilos (`.css`)
-- Lógica (`services`)
-
-Ejemplo:
-pages/
-└── login.module/
-    ├── Login.jsx
-    ├── Login.css
-    └── auth.service.js
-
-## 🛠️ Tecnologías utilizadas
-
-### Backend
-- Node.js
-- Express
-
-### Frontend
-- React
-- CSS
-
----
-
-## ⚙️ Requisitos previos
-
-- Node.js
-- npm
-- Git
-
----
-
-## 🚀 Instalación
-
-### 1. Clonar repositorio
-
-git clone https://github.com/brayanrojas28/BOOST-LAB-SOFTWARE.git
-cd BOOST-LAB-SOFTWARE
-
----
-
-## ▶️ Ejecución del proyecto
-
-### 🔙 Backend
-
-cd backend
-npm install
-npm run start
-
----
-
-### 🎨 Frontend
-
-cd frontend
-npm install
-npm start
-
----
-
-## 📡 API - ENDPOINTS BOOST
-
-### Base URL
-
-http://localhost:8080/api
-
----
-
-### 🔐 Autenticación
-
-#### 🔹 Login
-
-**POST** `/auth/login`
-```
-json
-{
-  "userName": "1111111111",
-  "password": "123456"
-}
-```
-
----
-
-#### 🔹 Registro de usuario (primer paso)
-
-**POST** `/auth/register`
-```
-json
-{
-  "userName": "111111111",
-  "fullName": "Usuario de prueba #1",
-  "email": "user1@boost.com",
-  "password": "123456",
-  "role": "professional"
-}
-```
----
-
-### 👤 Registro de Cliente (segundo paso)
-
-**POST** `/register/client`
-```
-json
-{
-  "idUser": 2,
-  "address": "Calle 45 #12",
-  "city": "Medellín",
-  "birthDate": "1995-06-15",
-  "occupation": "Estudiante",
-  "bio": "Me interesa aprender Matemáticas",
-  "phoneNumber": "30000000000"
-}
-```
----
-
-### 🧑‍💼 Registro de Profesional (segundo paso)
-
-**POST** `/register/professional`
+## Project structure
 
 ```
-json
-{
-  "idUser": 2,
-  "profession": "Psicólogo",
-  "experience": 5,
-  "languages": ["es", "en"],
-  "softSkills": ["empatía", "comunicación"],
-  "professionalLicense": "LIC-98765"
-}
-```
----
-
-## 🧠 Flujo del sistema
-
-1. Registro inicial:
-
-POST /auth/register
-
-2. Completar registro según rol:
-
-* Cliente:
-POST /register/client
-
-* Profesional:
-POST /register/professional
-
-3. Login:
-POST /auth/login
-
----
-
-## 📁 Estructura del proyecto
-
-```
-BOOST-LAB-SOFTWARE/
-│
-├── backend/
+Boost/
+├── backend/            Express API (routes → controllers → services → repositories)
+│   ├── database/       schema.sql, seed.sql (demo data)
+│   ├── scripts/        db:init / db:migrate helpers
 │   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middlewares/
-│   │   ├── repositories/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   └── app.js
-│   └── server.js
-│
-├── frontend/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   └── services/
-│
-└── README.md
+│   └── tests/          Jest + Supertest
+├── frontend/           React SPA (pages/*.module, services, context, components)
+├── docs/               Architecture, database, API, deployment, decisions, Postman collection
+├── docker-compose.yml
+└── .github/workflows/  CI
 ```
 
----
+## Getting started
 
-## 📌 Funcionalidades
+### Option A — Docker
 
-* ✔️ Autenticación de usuarios
-* ✔️ Registro de clientes y profesionales
-* ✔️ Gestión de perfiles
-* ✔️ Arquitectura escalable
-* ✔️ Frontend modular
+```bash
+git clone https://github.com/brayanrojas28/Boost.git
+cd Boost
+cp .env.example .env          # change the passwords and JWT_SECRET
+docker compose up --build
+```
 
----
+Open http://localhost:3000. The database is created and filled with demo data on the first start.
 
-## 🤝 Contribución
+### Option B — Local (Node.js 20+ and MySQL 8)
 
-git checkout -b feature/nueva-funcionalidad
-git commit -m "Nueva funcionalidad"
-git push origin feature/nueva-funcionalidad
+```bash
+git clone https://github.com/brayanrojas28/Boost.git
+cd Boost/backend
+cp .env.example .env          # set DB_USER, DB_PASSWORD, JWT_SECRET…
+npm install
+npm run db:init -- --seed     # creates the boostSoft database, tables and demo data
+npm run dev                   # API on http://localhost:8080
 
-Luego abrir Pull Request.
+# in a second terminal
+cd Boost/frontend
+cp .env.example .env          # REACT_APP_API_URL=http://localhost:8080
+npm install
+npm start                     # web on http://localhost:3000
+```
 
-## 👨‍💻 Autores
+You can also load the SQL by hand: `mysql -u root -p < backend/database/schema.sql` and then
+`mysql -u root -p boostSoft < backend/database/seed.sql`.
 
-**Brayan Roja y Daniel Castro**
+### Environment variables
+
+| Variable | Where | Description |
+| --- | --- | --- |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | backend | MySQL connection (`DB_NAME` defaults to `boostSoft`) |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | backend | Token signing secret (required in production) and lifetime |
+| `CORS_ORIGIN`, `APP_URL` | backend | Allowed web origin(s) and public web URL for e-mail links |
+| `SMTP_*` | backend | Optional mail server; without it, development prints reset e-mails in the console |
+| `REACT_APP_API_URL` | frontend | API base URL (empty = same origin) |
+
+Full list in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Demo accounts
+
+Created by `seed.sql`. **All data is fictitious.** Password for every account: `Demo1234`. Log in with the document number.
+
+| Document | Role | Description |
+| --- | --- | --- |
+| `1000000001` | Admin | Reviews credentials and team messages |
+| `1000000002` | Professional | Laura (psychology) — verified, with slots, sessions and a free resource |
+| `1000000003` | Professional | Andrés (finance) — verified, with a paid resource |
+| `1000000004` | Professional | Marta (coaching) — credential pending |
+| `1000000005` | Client | Camila — upcoming and past sessions, activities |
+| `1000000006` | Client | Julián — new client |
+
+## API overview
+
+All endpoints live under `/api`; errors are `{ "error": "<Spanish message>" }`.
+
+| Group | Main endpoints |
+| --- | --- |
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password` |
+| Profiles | `GET /users/me`, `POST /register/client`, `POST /register/professional`, `GET /professionals`, `GET /professionals/:id` |
+| Scheduling | `GET/POST /availability`, `GET /availability/days`, `PATCH/DELETE /availability/:id`, `POST /sessions`, `GET /sessions/me`, `POST /sessions/:id/{reschedule,cancel,complete}` |
+| Activity log | `GET /activity-log` |
+| Admin | `GET /admin/professionals`, `POST /admin/professionals/:id/{verify,reject}` |
+| Activities | `GET /activities/me`, `GET /activities/clients`, `POST /activities`, `PATCH /activities/:id`, `PATCH /activities/:id/status`, `DELETE /activities/:id` |
+| Marketplace | `GET/POST /resources`, `GET/PUT/DELETE /resources/:id`, `GET /resources/{mine,acquired}`, `POST /resources/:id/acquire`, `POST /payments/checkout`, `GET /payments/me` |
+| Contact | `POST /contact`, `GET /messages`, `PATCH /messages/:id/read` |
+
+Details in [docs/API.md](docs/API.md) and the Postman collection in [docs/postman/](docs/postman/).
+
+## Testing
+
+```bash
+cd backend && npm test                        # API tests (no database needed: repositories are mocked)
+cd frontend && npm test -- --watchAll=false   # UI tests
+```
+
+GitHub Actions runs both suites and the production build on every push and pull request.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database and ER diagram](docs/DATABASE.md)
+- [API reference](docs/API.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Design decisions and roadmap](docs/DECISIONS.md)
+
+## Roadmap
+
+- Real payment gateway and paid sessions
+- Video calls and session reminders by e-mail
+- Ratings and reviews
+- Document upload for credential verification
+- Admin metrics dashboard
+
+## Authors
+
+- **Brayan Stiven Rojas Fernández** — [@brayanrojas28](https://github.com/brayanrojas28)
+- **Daniel Castro Calderín**
+
+## License
+
+No license has been chosen yet, so all rights are reserved by the authors. Add a `LICENSE` file before reusing the code.
