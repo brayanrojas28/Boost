@@ -92,6 +92,8 @@ npm install
 npm start                     # web on http://localhost:3000
 ```
 
+If port 8080 is busy, set another `PORT` in `backend/.env` and use the same port in `REACT_APP_API_URL` (`frontend/.env`).
+
 You can also load the SQL by hand: `mysql -u root -p < backend/database/schema.sql` and then
 `mysql -u root -p boostSoft < backend/database/seed.sql`.
 
